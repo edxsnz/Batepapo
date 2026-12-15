@@ -46,7 +46,9 @@
   --feltro:#1e3b30; --feltro-2:#29493c; --letra:#f2f0e6; --madeira:#6e4b2e;
   --azulejo:#f6f8f5; --junta:#e2e8e0; --card:#ffffff; --line:#d9e1da; --borda-campo:#7d9186; --apagado:#66766d;
   --tinta:#1e3b30; --muted:#55665d;
-  --mostarda:#f2b807; --mostarda-d:#b98a00; --ketchup:#c8321f; --ketchup-claro:#fdecea;
+  --mostarda:#f2b807;
+  /* textura do quadro de feltro (linhas finas a cada 12px, como as canaletas das letras) */
+  --tex-feltro:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='12'%3E%3Crect width='4' height='12' fill='%231e3b30'/%3E%3Crect y='11' width='4' height='1' fill='%23183027'/%3E%3C/svg%3E"); --mostarda-d:#b98a00; --ketchup:#c8321f; --ketchup-claro:#fdecea;
   --wa:#15803f; --wa-deep:#116b34;
   --cond:"Barlow Condensed","Arial Narrow","Roboto Condensed",sans-serif;
   --body:"Figtree",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
@@ -74,12 +76,12 @@ button{font:inherit;color:inherit;cursor:pointer}
 .hero{padding-top:env(safe-area-inset-top,0px);border-bottom:1.5px solid var(--junta);background-color:#fbfcfa;
   background-image:linear-gradient(var(--junta) 1.5px,transparent 1.5px),linear-gradient(90deg,var(--junta) 1.5px,transparent 1.5px);
   background-size:56px 56px;background-position:-1px -1px}
-.hero::after{content:"";display:block;height:20px;border-top:1.5px solid var(--junta);background:repeating-linear-gradient(90deg,var(--ketchup) 0 54.5px,#fbfcfa 54.5px 56px) -1px 0}
+.hero::after{content:"";display:block;height:20px;border-top:1.5px solid var(--junta);background:#fbfcfa url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='20'%3E%3Crect width='54.5' height='20' fill='%23c8321f'/%3E%3C/svg%3E") -1px 0 / 56px 20px repeat-x}
 .hero .wrap{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;padding-block:22px 26px}
 @media (min-width:780px){.hero .wrap{grid-template-columns:minmax(0,600px) minmax(0,1fr);align-items:center;gap:48px;padding-block:48px}}
 .placa{position:relative;color:var(--letra);border-radius:8px;border:9px solid var(--madeira);
   box-shadow:inset 0 0 0 2px rgba(0,0,0,.25),0 14px 26px -12px rgba(30,59,48,.55);
-  background:repeating-linear-gradient(180deg,var(--feltro) 0 11px,#183027 11px 12px);
+  background:var(--feltro) var(--tex-feltro);
   padding:16px 18px 14px;font-family:var(--cond);text-transform:uppercase;container:placa / inline-size;min-width:0}
 .placa-topo{margin:0;font-weight:600;font-size:clamp(13px,5cqi,17px);letter-spacing:.32em;opacity:.85}
 @container placa (max-width:260px){.placa-lista button{gap:8px;letter-spacing:.03em}.placa-lista .pmais{width:24px;height:24px;font-size:17px}}
@@ -128,7 +130,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 
 /* ---------- já pediu antes / como pedir ---------- */
 main{padding-bottom:120px}
-.repetir{margin-top:20px;display:flex;align-items:center;justify-content:space-between;gap:12px 16px;flex-wrap:wrap;padding:14px 16px;background:var(--card);border:1.5px solid var(--line);border-left:5px solid var(--mostarda);border-radius:var(--r-btn)}
+.repetir{margin-top:20px;display:flex;align-items:center;justify-content:space-between;gap:12px 16px;flex-wrap:wrap;padding:14px 16px;background:#fff9e6;border:1.5px solid #e9cf72;border-radius:var(--r-btn)}
 .repetir-t{min-width:0;flex:1 1 200px;display:flex;flex-direction:column;gap:2px}
 .repetir-t b{font-family:var(--cond);font-weight:700;font-size:21px;line-height:1.15}
 .repetir-t span{font-size:15.5px;color:var(--muted);overflow-wrap:anywhere}
@@ -157,7 +159,7 @@ main{padding-bottom:120px}
 /* ---------- destaque da casa: um quadrinho de feltro (o amarelo fica só para os botões) ---------- */
 .promo{position:relative;margin-top:28px;container:promo / inline-size;border-radius:10px;overflow:hidden;cursor:pointer;color:var(--letra);
   border:8px solid var(--madeira);box-shadow:inset 0 0 0 2px rgba(0,0,0,.25),0 12px 22px -12px rgba(30,59,48,.5);
-  background:repeating-linear-gradient(180deg,var(--feltro) 0 11px,#183027 11px 12px)}
+  background:var(--feltro) var(--tex-feltro)}
 .promo-body{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;padding:18px 18px 18px;align-items:start}
 .promo-kicker{grid-column:1 / -1;justify-self:start;color:var(--mostarda);font-family:var(--cond);font-weight:700;font-size:18px;letter-spacing:.04em}
 .promo-name{margin:2px 0 0;font-family:var(--cond);font-weight:800;font-size:clamp(30px,8vw,46px);line-height:1;letter-spacing:.03em;text-transform:uppercase;hyphens:none;overflow-wrap:break-word;text-shadow:0 2px 0 rgba(0,0,0,.35)}
@@ -206,7 +208,7 @@ h2{font-family:var(--cond);font-weight:800;font-size:clamp(30px,5vw,40px);line-h
 .price .cur{font-size:15px;margin-right:3px;color:var(--muted);font-weight:600}
 .price .int{font-size:26px}
 .price .cts{font-size:17px}
-.selo{display:inline-block;background:var(--mostarda);color:var(--feltro);font-weight:700;font-size:13.5px;padding:2px 9px;border-radius:6px}
+.selo{display:inline-block;background:var(--mostarda);color:var(--feltro);font-weight:700;font-size:14.5px;padding:2px 9px;border-radius:6px}
 
 /* botão Pedir: mostarda com letra verde (a ação principal do cardápio) */
 .add{min-height:var(--btn-h-sm);padding:0 16px 0 12px;border-radius:var(--r-pill);border:0;background:var(--mostarda);color:var(--feltro);display:inline-flex;align-items:center;justify-content:center;gap:6px;
@@ -255,13 +257,13 @@ h2{font-family:var(--cond);font-weight:800;font-size:clamp(30px,5vw,40px);line-h
 @media (min-width:700px){.sheet{border-radius:20px;box-shadow:0 24px 60px rgba(15,34,25,.4)}}
 @media (prefers-reduced-motion:no-preference){.sheet{animation:up .25s cubic-bezier(.2,.9,.3,1)}@keyframes up{from{transform:translateY(40px)}}}
 .sh-head{flex:none;display:flex;align-items:flex-start;gap:12px;padding:18px 20px 12px;border-bottom:1.5px solid var(--line)}
-.sh-head h3{flex:1;min-width:0;overflow-wrap:anywhere;margin:0;font-family:var(--cond);font-weight:800;font-size:30px;line-height:1.05}
+.sh-head h2{flex:1;min-width:0;overflow-wrap:anywhere;margin:0;font-family:var(--cond);font-weight:800;font-size:30px;line-height:1.05}
 .sh-head p{margin:4px 0 0;color:var(--muted);font-size:15px}
 .x{flex:none;width:var(--btn-h-sm);height:var(--btn-h-sm);margin:-4px -4px 0 0;border-radius:50%;border:0;background:var(--azulejo);color:var(--tinta);font-size:24px;line-height:1;display:grid;place-items:center}
 .sh-body{padding:16px 20px;overflow:auto;flex:1;display:flex;flex-direction:column;gap:18px;background:var(--card)}
 .sh-foot{flex:none;padding:14px 20px calc(16px + env(safe-area-inset-bottom,0px));border-top:1.5px solid var(--line);background:var(--azulejo);display:flex;flex-direction:column;gap:10px}
 .label{font-family:var(--cond);font-weight:700;font-size:19px;color:var(--tinta);margin-bottom:8px}
-.label small{font-family:var(--body);font-weight:500;color:var(--muted);font-size:13.5px;margin-left:6px}
+.label small{font-family:var(--body);font-weight:500;color:var(--muted);font-size:14.5px;margin-left:6px}
 .it-desc{margin:0;color:var(--muted);font-size:15px;line-height:1.5}
 .opts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .opt{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:2px 6px;min-width:0;min-height:var(--btn-h);border:1.5px solid var(--line);background:var(--card);border-radius:var(--r-ctl);padding:10px 12px;text-align:left}
@@ -351,7 +353,7 @@ body.lock .toast{bottom:auto;top:calc(12px + env(safe-area-inset-top,0px))}
 .dica-btn{display:block;min-height:var(--btn-h-sm);margin-top:10px;border:0;border-radius:var(--r-ctl);background:var(--feltro);color:var(--letra);font-family:var(--cond);font-weight:800;font-size:18px;padding:9px 14px}
 @media (prefers-reduced-motion:no-preference){.sh-body .bolha{animation:entra .28s ease-out both}.sh-body .bolha+.bolha{animation-delay:.08s}@keyframes entra{from{transform:translateY(6px);opacity:.2}}}
 .prog{display:flex;gap:6px;list-style:none;margin:0;padding:0}
-.prog li{flex:1;font-weight:600;font-size:13.5px;color:var(--apagado);border-top:4px solid var(--line);padding-top:5px}
+.prog li{flex:1;font-weight:600;font-size:15px;color:var(--apagado);border-top:4px solid var(--line);padding-top:5px}
 .prog li.feito{color:var(--muted);border-color:var(--mostarda)}
 .prog li.agora{color:var(--tinta);font-weight:700;border-color:var(--feltro)}
 .qtdbox{display:flex;flex-direction:column;align-items:center;gap:14px;padding:6px 0}
@@ -384,19 +386,29 @@ body.lock .toast{bottom:auto;top:calc(12px + env(safe-area-inset-top,0px))}
 #bagFala{display:flex;flex-direction:column;gap:10px}
 
 /* rodapé: o mesmo quadro de feltro, pequeno */
-footer{background:repeating-linear-gradient(180deg,var(--feltro) 0 11px,#183027 11px 12px);color:var(--letra);padding-bottom:env(safe-area-inset-bottom,0px);border-top:9px solid var(--madeira)}
+footer{background:var(--feltro) var(--tex-feltro);color:var(--letra);padding-bottom:env(safe-area-inset-bottom,0px);border-top:9px solid var(--madeira)}
 footer .wrap{padding-block:30px 110px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}
 .f-name{font-family:var(--cond);font-weight:800;font-size:clamp(26px,6vw,36px);letter-spacing:.08em;text-transform:uppercase;line-height:1}
 .f-note{font-size:14.5px;opacity:.8}
+.f-contato{font-size:16px;font-weight:600}
+/* convite para avaliar no Google: só um link (nada é carregado do Google até a pessoa tocar) */
+.f-avaliar{display:inline-flex;align-items:center;justify-content:center;gap:8px;max-width:100%;min-height:var(--btn-h);margin-top:14px;padding:10px 22px;border-radius:var(--r-pill);background:var(--mostarda);color:var(--feltro);box-shadow:0 3px 0 var(--mostarda-d);font-family:var(--cond);font-weight:800;font-size:21px;line-height:1.1;text-decoration:none;transition:transform .12s,box-shadow .12s,background-color .15s}
+.f-avaliar svg,.ok-avaliar svg{width:22px;height:22px;flex:none}
+.f-avaliar:active{transform:translateY(2px);box-shadow:0 1px 0 var(--mostarda-d)}
+@media (hover:hover){.f-avaliar:hover{background-color:#ffc52a}}
+@media (prefers-reduced-motion:reduce){.f-avaliar:active{transform:none}}
+.ok-avaliar{display:flex;align-items:center;justify-content:center;gap:8px;min-height:var(--btn-h-sm);margin-top:18px;padding:10px 14px;border-radius:var(--r-ctl);border:1.5px solid var(--line);color:var(--tinta);font-weight:700;font-size:16px;line-height:1.25;text-decoration:none}
+.ok-avaliar svg{color:var(--mostarda-d)}
+@media (hover:hover){.ok-avaliar:hover{border-color:var(--feltro)}}
 
-@media (max-width:300px){.sh-head h3{font-size:24px}}
+@media (max-width:300px){.sh-head h2{font-size:24px}}
 @media (max-width:340px){.placa{border-width:7px;padding:12px 12px 10px}}
 /* tela baixa, estreita ou fonte grande: rodapés das janelas mais enxutos para sobrar lugar para a lista */
 @media (max-height:700px),(max-width:360px){
   #footBag .hint,.sh-body .intro{display:none}
   .foot-row{gap:8px}
   .foot-row .big.ghost{min-height:var(--btn-h-sm);padding-block:6px}
-  .prog li{font-size:12.5px}
+  .prog li{font-size:14px}
   #bagFala:not(:has(.bolha:not(.intro))){display:none}
   #bagHint{display:none}
   .sh-head{padding-block:14px 10px}
@@ -413,7 +425,7 @@ footer .wrap{padding-block:30px 110px;display:flex;flex-direction:column;align-i
 /* versão para imprimir (Ctrl+P): só o cardápio, em preto e branco */
 @media print{
   html,body{background:#fff!important}
-  .bar,.como,.repetir,.add,.bagbtn,.overlay,.toast,.hero-sub,.placa-lista,.placa-nota,.promo-btn,.incart,.f-note{display:none!important}
+  .bar,.como,.repetir,.add,.bagbtn,.overlay,.toast,.hero-sub,.placa-lista,.placa-nota,.promo-btn,.incart,.f-note,.f-avaliar{display:none!important}
   .hero{background:#fff!important;border:0!important}.hero .wrap{padding-block:0!important;display:block!important}
   .placa{background:#fff!important;color:#000!important;border:0!important;box-shadow:none!important;padding:0 0 8px!important;border-bottom:3px solid #000!important;border-radius:0!important}
   .placa *{color:#000!important;text-shadow:none!important}.placa h1{font-size:34px!important;margin:0!important}
@@ -476,6 +488,8 @@ footer .wrap{padding-block:30px 110px;display:flex;flex-direction:column;align-i
   <div class="wrap">
     <div class="f-name">Lanchonete Bate Papo</div>
     <div class="f-note">Para pedir, toque em Pedir no lanche que você quer.</div>
+    <div class="f-contato">Matão-SP · WhatsApp (16) 3382-3518</div>
+    <a class="f-avaliar" href="https://maps.app.goo.gl/JagcmfFRWSRpLccH7" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.8l2.8 5.8 6.3.9-4.6 4.4 1.1 6.3L12 17.2l-5.6 3 1.1-6.3-4.6-4.4 6.3-.9z"/></svg>Avalie a gente no Google</a>
   </div>
 </footer>
 
@@ -488,7 +502,7 @@ footer .wrap{padding-block:30px 110px;display:flex;flex-direction:column;align-i
 <div class="overlay" id="ovItem" hidden>
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="itNome">
     <div class="sh-head">
-      <div style="flex:1;min-width:0"><h3 id="itNome"></h3></div>
+      <div style="flex:1;min-width:0"><h2 id="itNome"></h2></div>
       <button class="x" type="button" data-close aria-label="Fechar">×</button>
     </div>
     <div class="sh-body" id="itBody"></div>
@@ -500,7 +514,7 @@ footer .wrap{padding-block:30px 110px;display:flex;flex-direction:column;align-i
 <div class="overlay" id="ovBag" hidden>
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="bagTitle">
     <div class="sh-head">
-      <div style="flex:1"><h3 id="bagTitle">Seu pedido</h3><p id="bagHint">Confira antes de enviar.</p></div>
+      <div style="flex:1"><h2 id="bagTitle">Seu pedido</h2><p id="bagHint">Confira antes de enviar.</p></div>
       <button class="x" type="button" data-close aria-label="Fechar">×</button>
     </div>
 
@@ -546,6 +560,7 @@ footer .wrap{padding-block:30px 110px;display:flex;flex-direction:column;align-i
         <div class="ok-t">Quase lá!</div>
         Seu pedido abriu no WhatsApp. Confira e toque em <b>enviar</b> para a lanchonete receber.
       </div>
+      <a class="ok-avaliar" href="https://maps.app.goo.gl/JagcmfFRWSRpLccH7" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.8l2.8 5.8 6.3.9-4.6 4.4 1.1 6.3L12 17.2l-5.6 3 1.1-6.3-4.6-4.4 6.3-.9z"/></svg>Depois de comer, conte o que achou no Google</a>
     </div>
     <div class="sh-foot" id="footOk" hidden>
       <button class="big" type="button" id="novo">Já enviei, fazer outro pedido</button>

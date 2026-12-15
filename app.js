@@ -161,7 +161,9 @@
     </div></div>`;
 
   const C = Array.isArray(window.CARDAPIO) ? window.CARDAPIO : [];
-  const secoes = C.map(c => ({ c, id: "sec-" + slug(c && c.categoria), itens: (c && Array.isArray(c.itens) ? c.itens : []).map(i => cat.itens[slug(c.categoria) + "/" + slug(i && i.nome)]).filter(Boolean) }))
+  // o id é montado igual ao catalogo() do core.js (mesma limpeza do nome); lanche repetido aparece uma vez só
+  const idDe = (c, i) => slug(limpar(c && c.categoria, 60)) + "/" + slug(limpar(i && i.nome, 60));
+  const secoes = C.map(c => ({ c, id: "sec-" + slug(limpar(c && c.categoria, 60)), itens: [...new Set((c && Array.isArray(c.itens) ? c.itens : []).map(i => cat.itens[idDe(c, i)]).filter(Boolean))] }))
     .filter(s => s.id !== "sec-" && s.itens.length);
 
   $("cats").innerHTML = secoes.map(s => `<a href="#${s.id}">${icon(s.c.icone)}${esc(s.c.categoria)}</a>`).join("");
@@ -658,6 +660,7 @@
   }
   if (repetirEl) $("repetirBtn").onclick = () => {
     const u = ultimoPedido(); if (!u.length) { desenharRepetir(); return; }
+    store.set("bp-enviado-em", 0);                 // pedido recolocado ainda não foi enviado: não pode sumir ao recarregar
     mudar(() => u); $("bagbtn").onclick();
   };
 

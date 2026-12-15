@@ -34,6 +34,14 @@ A mensagem que chega no WhatsApp não leva preço, de propósito. Para saber o v
 2. Copie a mensagem do cliente no WhatsApp e cole na página.
 3. O total aparece calculado com os preços oficiais. Linhas que não são do cardápio aparecem destacadas num aviso.
 
+## Avaliação no Google Maps
+
+O rodapé tem o botão **Avalie a gente no Google**, e a tela "Quase lá!" (depois de enviar o pedido) tem o link **Depois de comer, conte o que achou no Google**. Os dois abrem a página da lanchonete no Google Maps. O site não carrega nada do Google: o Maps só abre quando a pessoa toca.
+
+Para trocar o link, procure `maps.app.goo.gl` no `index.html`. Ele aparece 2 vezes, e as duas precisam ser trocadas.
+
+O Google não deixa oferecer brinde em troca de avaliação nem pedir avaliação só para quem gostou. Por isso o convite é para todo mundo.
+
 ## Pedido grande ou WhatsApp que não abre
 
 Na tela do pedido há o botão **Copiar pedido**: copia a mensagem para o cliente colar na conversa. Se o pedido for muito grande para caber no link do WhatsApp, o site avisa e sugere esse botão.

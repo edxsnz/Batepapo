@@ -63,7 +63,6 @@
     if (pg && scripts.every(Boolean)) {                 // só decide se conseguiu ler tudo (sem internet, não mexe em nada)
       versoes = scripts.map(function (t) { return hash(t).replace(".", "-"); });
       var nova = hash(pg) + "|" + hash(scripts.join("#separador#")), antiga = ler(chave);
-      gravar(chave, nova);
       var mudouPagina = antiga && antiga.split("|")[0] !== nova.split("|")[0];
       var mudouScripts = antiga && antiga.split("|")[1] !== nova.split("|")[1];
       var jaRodou = comecou;                            // se os scripts já rodaram (servidor lento), podem ser os velhos
@@ -71,9 +70,12 @@
       var recentes = (ler("bp-recarregou", true) || "").split(",").map(Number).filter(function (n) { return n && agora - n < 60000; });
       if ((mudouPagina || (jaRodou && mudouScripts)) && recentes.length < 2) {   // no máximo 2 recargas por minuto: nunca entra em laço
         recentes.push(agora); gravar("bp-recarregou", recentes.join(","), true);
+        gravar(chave, nova);
         if (jaRodou) recarregarQuandoPuder(); else location.reload();
         return;
       }
+      // no limite de recargas a versão nova NÃO é marcada como vista: a próxima visita tenta atualizar de novo
+      if (!(mudouPagina || (jaRodou && mudouScripts))) gravar(chave, nova);
     }
     iniciar(versoes);
   });
