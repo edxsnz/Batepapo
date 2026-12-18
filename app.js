@@ -297,6 +297,8 @@
   window.addEventListener("popstate", () => {
     historiaPendente = false; clearTimeout(historiaT);
     const st = history.state, bp = st && st.bp;
+    // "Avançar" do navegador cai numa marca de janela que já fechou: apaga a marca, senão o próximo "fechar" volta para ela.
+    if (bp && $(bp) && $(bp).hidden) try { history.replaceState(null, ""); } catch (e) {}
     ["ovItem", "ovBag"].forEach(id => { if (id !== bp) esconder(id); });
     if (bp === "ovBag" && !$("ovBag").hidden) passo(st.passo === "Ok" ? "Ok" : "Bag");
   });
@@ -577,8 +579,8 @@
       const n = t.querySelector(".name");
       while (sobra(t) && fs > 14) { fs -= 0.5; n.style.setProperty("--fs-nome", fs + "px"); }
     }
-    // a lista toda diminui no máximo 20%; se mesmo assim algum nome não couber, só ele diminui mais (até 14px)
-    const comum = Math.max(fs, Math.round(base * 0.8 * 2) / 2);
+    // a lista toda diminui no máximo 25%; se mesmo assim algum nome não couber, só ele diminui mais (até 14px)
+    const comum = Math.max(fs, Math.round(base * 0.75 * 2) / 2);
     ativos.forEach(t => {
       const n = t.querySelector(".name");
       let f = comum; if (f < base) n.style.setProperty("--fs-nome", f + "px");

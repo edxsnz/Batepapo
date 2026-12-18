@@ -32,7 +32,7 @@ def adicionar(pg, nome):
     abrir_item(pg, nome)
     for _ in range(4):
         if pg.locator('#itFoot [data-acao="confirmar"]').count(): break
-        pg.click('#itFoot [data-acao="continuar"]')
+        None
     pg.click('#itFoot [data-acao="confirmar"]'); pg.wait_for_selector("#ovItem", state="hidden"); pg.wait_for_timeout(450)
 
 with sync_playwright() as p:
@@ -60,7 +60,7 @@ with sync_playwright() as p:
         pg.evaluate("window.__marca = 1")
         pg.reload(wait_until="commit"); pg.wait_for_selector("#carregando", state="detached", timeout=15000)   # 2,5 s: o cardápio abre com o que tem
         pg.evaluate("window.__marca = 2")
-        abrir_item(pg, "X-Tudo"); pg.click('#itBody [data-setq="2"]'); pg.click('#itFoot [data-acao="continuar"]')
+        abrir_item(pg, "X-Tudo"); [pg.click('#itBody [data-qd="1"]') for _ in range(1)]; None
         pg.wait_for_timeout(4500)                                      # a resposta lenta chega com o cliente escolhendo
         vivo = pg.evaluate("window.__marca === 2 && !document.getElementById('ovItem').hidden")
         check(vivo, "a atualização não recarrega a página com a janela do lanche aberta (o cliente não perde o que escolheu)")
@@ -78,29 +78,26 @@ with sync_playwright() as p:
     finally:
         lento.terminate()
 
-    print("\n[2] Botão voltar do celular volta um passo (não fecha tudo)")
+    print("\n[2] Botão voltar do celular fecha a janela e continua no site")
     ctx = b.new_context(); pg = nova(ctx); pg.goto(URL); pronto(pg)
-    abrir_item(pg, "X-Tudo")
-    pg.click('#itFoot [data-acao="continuar"]'); pg.wait_for_timeout(200)
-    check(passo_item(pg) == "Do seu jeito", "passo 2 aberto")
+    abrir_item(pg, "X-Tudo"); pg.click('#itBody .sem[data-sem="tomate"]'); pg.wait_for_timeout(200)
     pg.go_back(); pg.wait_for_timeout(400)
-    check(pg.is_visible("#ovItem") and passo_item(pg) == "Quantidade", "voltar do celular no passo 2 volta para Quantidade")
-    pg.click('#itFoot [data-acao="continuar"]'); pg.click('#itFoot [data-acao="continuar"]'); pg.wait_for_timeout(200)
-    pg.click('#itFoot [data-acao="voltar"]'); pg.wait_for_timeout(400)
-    check(passo_item(pg) == "Do seu jeito", "botão Corrigir volta um passo")
-    pg.go_back(); pg.wait_for_timeout(300); pg.go_back(); pg.wait_for_timeout(400)
-    check(pg.is_hidden("#ovItem"), "voltando mais, a janela fecha")
+    check(pg.is_hidden("#ovItem") and pg.url.startswith(URL), "voltar do celular fecha o lanche e continua no cardápio")
+    pg.go_forward(); pg.wait_for_timeout(400)
+    check(pg.is_hidden("#ovItem"), "avançar não reabre janela fantasma")
     adicionar(pg, "X-Salada")
-    pg.click("#bagbtn"); pg.click("#irNome"); pg.wait_for_timeout(200)
-    check(pg.is_visible("#stepNome"), "tela do nome aberta")
+    pg.click("#bagbtn"); pg.wait_for_timeout(200)
+    check(pg.is_visible("#stepBag") and pg.is_visible("#nome"), "pedido, nome e envio na mesma tela")
     pg.go_back(); pg.wait_for_timeout(400)
-    check(pg.is_visible("#ovBag") and pg.is_visible("#stepBag"), "voltar do celular na tela do nome volta para o pedido")
+    check(pg.is_hidden("#ovBag"), "voltar do celular fecha o pedido")
+    pg.click("#bagbtn"); pg.fill("#nome", "Rita")
+    pg.evaluate("document.addEventListener('click', e => { if (e.target.closest('#enviar')) e.preventDefault(); }, true)")
+    pg.click("#enviar"); pg.wait_for_selector("#stepOk:not([hidden])")
     pg.go_back(); pg.wait_for_timeout(400)
-    check(pg.is_hidden("#ovBag"), "voltar de novo fecha o pedido")
-    # adicionar e fechar com várias páginas no histórico não deixa a janela travada
-    abrir_item(pg, "X-Bacon"); pg.click('#itFoot [data-acao="continuar"]'); pg.click('#itFoot [data-acao="continuar"]')
+    check(pg.is_hidden("#ovBag") and pg.url.startswith(URL), "voltar na tela 'Quase lá' fecha a janela e continua no site")
+    abrir_item(pg, "X-Bacon")
     pg.click('#itFoot [data-acao="confirmar"]'); pg.wait_for_timeout(700)
-    check(pg.is_hidden("#ovItem") and not pg.evaluate("document.body.classList.contains('lock')"), "depois de adicionar (3 passos), a janela fecha e a página rola de novo")
+    check(pg.is_hidden("#ovItem") and not pg.evaluate("document.body.classList.contains('lock')"), "depois de adicionar, a janela fecha e a página rola de novo")
     check(not pg._erros, f"sem erros de script {pg._erros[:2]}")
     ctx.close()
 
@@ -108,7 +105,7 @@ with sync_playwright() as p:
     ctx = b.new_context(); pg = nova(ctx); pg.goto(URL); pronto(pg)
     adicionar(pg, "X-Salada"); adicionar(pg, "X-Bacon")
     pg.click("#bagbtn")
-    pg.locator('#lines .line:has(.nm:text-is("X-Bacon")) [data-rm]').click(); pg.wait_for_timeout(200)
+    pg.locator('#lines .line:has(.nm:text-is("1x X-Bacon")) [data-rm]').click(); pg.wait_for_timeout(200)
     check(pg.locator("#lines .line").count() == 1, "removeu o X-Bacon")
     check(pg.is_visible("#toast [data-desfazer]"), "aparece o botão Desfazer")
     if pg.is_visible("#toast [data-desfazer]"):
@@ -117,29 +114,29 @@ with sync_playwright() as p:
         pg.click("#toast [data-desfazer]"); pg.wait_for_timeout(200)
         check(pg.locator("#lines .line").count() == 2, "Desfazer devolve o X-Bacon")
     pg.click("#esvaziar"); pg.wait_for_timeout(200)
-    check(pg.evaluate("JSON.parse(localStorage.getItem('bp-sacola-v2')).length") == 0, "Limpar esvazia o pedido")
+    check(pg.evaluate("JSON.parse(localStorage.getItem('bp-sacola-v3')).length") == 0, "Limpar esvazia o pedido")
     if pg.is_visible("#toast [data-desfazer]"):
         pg.click("#toast [data-desfazer]"); pg.wait_for_timeout(200)
-    check(pg.evaluate("JSON.parse(localStorage.getItem('bp-sacola-v2')).length") == 2, "Desfazer devolve o pedido inteiro")
+    check(pg.evaluate("JSON.parse(localStorage.getItem('bp-sacola-v3')).length") == 2, "Desfazer devolve o pedido inteiro")
     ctx.close()
 
     print("\n[4] Pedido enviado ontem não fica preso no botão 'Ver meu pedido'")
     ctx = b.new_context(); pg = nova(ctx); pg.goto(URL); pronto(pg)
     adicionar(pg, "X-Tudo")
-    pg.click("#bagbtn"); pg.click("#irNome"); pg.fill("#nome", "Rita")
+    pg.click("#bagbtn"); None; pg.fill("#nome", "Rita")
     pg.click("#enviar"); pg.wait_for_timeout(600)
     pg.evaluate("localStorage.setItem('bp-enviado-em', JSON.stringify(Date.now() - 5 * 3600 * 1000))")   # 5 horas depois
     pg.reload(); pronto(pg); pg.wait_for_timeout(300)
     check(pg.is_hidden("#bagbtn"), "pedido já enviado há horas: o site começa com o pedido vazio")
     check(pg.is_visible("#repetir"), "e oferece 'Pedir de novo'")
-    pg.evaluate("localStorage.setItem('bp-sacola-v2', JSON.stringify([{id:'hamburguer/x-salada',qtd:1,adds:[],obs:''}]))")
+    pg.evaluate("localStorage.setItem('bp-sacola-v3', JSON.stringify([{id:'hamburguer/x-salada',qtd:1,adds:[],obs:''}]))")
     pg.reload(); pronto(pg); pg.wait_for_timeout(300)
     check(pg.is_visible("#bagbtn"), "pedido novo, diferente do enviado: continua guardado")
     ctx.close()
 
     print("\n[5] Lanche que saiu do cardápio some do pedido com aviso")
     ctx = b.new_context(); pg = nova(ctx); pg.goto(URL); pronto(pg)
-    pg.evaluate("localStorage.setItem('bp-sacola-v2', JSON.stringify([{id:'hamburguer/x-salada',qtd:1,adds:[],obs:''},{id:'hamburguer/x-antigo-que-saiu',qtd:2,adds:[],obs:''}]))")
+    pg.evaluate("localStorage.setItem('bp-sacola-v3', JSON.stringify([{id:'hamburguer/x-salada',qtd:1,adds:[],obs:''},{id:'hamburguer/x-antigo-que-saiu',qtd:2,adds:[],obs:''}]))")
     pg.reload(); pronto(pg); pg.wait_for_timeout(300)
     check(pg.is_visible("#toast") and "cardápio" in (pg.text_content("#toast") or ""), f"avisa que um lanche saiu do cardápio ({(pg.text_content('#toast') or '')[:60]})")
     check(pg.text_content("#bagN") == "1", "o resto do pedido continua")
@@ -162,10 +159,10 @@ with sync_playwright() as p:
     ctx = b.new_context(); a = nova(ctx); a.goto(URL); pronto(a); c = nova(ctx); c.goto(URL); pronto(c)
     adicionar(a, "X-Salada"); c.wait_for_timeout(300)
     check(c.text_content("#bagN") == "1", "a outra aba vê o lanche que entrou")
-    abrir_item(c, "X-Bacon"); c.click('#itFoot [data-acao="continuar"]'); c.click('#itFoot [data-acao="continuar"]')
+    abrir_item(c, "X-Bacon"); None; None
     a.click("#bagbtn"); a.click("#esvaziar"); c.wait_for_timeout(300)
     c.click('#itFoot [data-acao="confirmar"]'); c.wait_for_timeout(500)
-    itens = c.evaluate("JSON.parse(localStorage.getItem('bp-sacola-v2')).map(l => l.id)")
+    itens = c.evaluate("JSON.parse(localStorage.getItem('bp-sacola-v3')).map(l => l.id)")
     check(itens == ["hamburguer/x-bacon"], f"aba A limpou enquanto a aba B escolhia: fica só o X-Bacon, sem 'ressuscitar' o X-Salada ({itens})")
     check(not a._erros and not c._erros, "sem erros de script nas duas abas")
     ctx.close()
@@ -184,12 +181,11 @@ with sync_playwright() as p:
     check(pg.is_hidden("#ovItem") and not pg.evaluate("document.body.classList.contains('lock')"), "janela fechada e página rolando normalmente")
     adicionar(pg, "X-Salada"); pg.click("#bagbtn")
     if pg.is_visible("#ovBag"):
-        pg.click("#irNome")
-        pg.evaluate("""() => { for (let i = 0; i < 30; i++) { document.getElementById('voltar').click(); document.getElementById('irNome').click(); } }""")
+        pg.evaluate("""() => { for (let i = 0; i < 30; i++) { document.querySelector('#ovBag [data-close]').click(); document.getElementById('bagbtn').click(); } }""")
         pg.wait_for_timeout(300)
         for _ in range(6): pg.keyboard.press("Escape")
         pg.wait_for_timeout(1200)
-        check(pg.url.rstrip("/").endswith("127.0.0.1:" + PORTA) and pg.is_hidden("#ovBag"), "rajada no pedido (Voltar/Pedir pelo WhatsApp) também não sai do site")
+        check(pg.url.rstrip("/").endswith("127.0.0.1:" + PORTA) and pg.is_hidden("#ovBag"), "rajada no pedido (fechar/abrir) também não sai do site")
     check(not pg._erros, f"sem erros de script {pg._erros[:2]}")
     ctx.close()
 

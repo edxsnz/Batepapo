@@ -94,7 +94,7 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
 /* ---------- cardápio ---------- */
 main{padding-bottom:8px}
 section{padding-top:30px}
-.sec-head h2{display:inline-block;margin:0;padding:6px 14px 8px;font-family:var(--letreiro);font-weight:400;font-size:clamp(1.55rem,6.5vw,2rem);line-height:1.05;color:var(--esmalte);background:var(--vermelho);border-radius:8px;box-shadow:0 3px 0 var(--tinta)}
+.sec-head h2{display:inline-block;margin:0;padding:6px 14px 8px;font-family:var(--letreiro);font-weight:400;font-size:clamp(1.35rem,7vw,2rem);line-height:1.05;color:var(--esmalte);background:var(--vermelho);border-radius:8px;box-shadow:0 3px 0 var(--tinta)}
 .sec-sub{margin:10px 0 0;color:var(--tinta-2);font-size:1rem}
 .sec-nota{margin:6px 0 0;font-weight:700}
 .list{margin-top:12px;border-top:2px solid var(--tinta)}
@@ -116,7 +116,7 @@ section{padding-top:30px}
 /* botões */
 .btn,.add{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:var(--btn-h);padding:0 18px;border:2px solid var(--tinta);border-radius:var(--r-btn);background:var(--amarelo);color:var(--tinta);font-weight:700;font-size:1.15rem;line-height:1.1;text-decoration:none;box-shadow:var(--aperta);transition:transform .12s,box-shadow .12s}
 .btn:active,.add:active{transform:translateY(2px);box-shadow:0 1px 0 var(--tinta)}
-.add{flex:none;min-width:96px}
+.add{flex:none;min-width:96px;max-width:100%}
 .add svg{width:20px;height:20px}
 .btn.claro{background:#fff}
 .btn.wa{background:var(--wa);color:#fff;border-color:var(--wa-escuro);box-shadow:0 3px 0 var(--wa-escuro)}
@@ -127,7 +127,7 @@ section{padding-top:30px}
 
 /* lanche da casa (destaque) */
 .casa{margin-top:22px;padding:20px;border:3px solid var(--tinta);border-radius:14px;background:var(--vermelho);color:#fff;box-shadow:0 3px 0 var(--tinta);cursor:pointer}
-.casa-selo{font-family:var(--letreiro);font-size:1.15rem;color:var(--amarelo);letter-spacing:.02em}
+.casa-selo{font-family:var(--letreiro);font-size:1.5rem;line-height:1.1;color:var(--amarelo);letter-spacing:.02em}
 .casa h2{margin:4px 0 6px;font-family:var(--letreiro);font-weight:400;font-size:clamp(1.8rem,8vw,2.4rem);line-height:1}
 .casa .desc{color:#fff}
 .casa-pe{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px;flex-wrap:wrap}
@@ -140,12 +140,12 @@ section{padding-top:30px}
 .pcard .row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px;flex-wrap:wrap}
 .pcard .name{white-space:normal}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
-.chip{display:flex;gap:10px;align-items:baseline;padding:8px 14px;border:2px solid var(--linha);border-radius:var(--r-pill);background:#fff}
+.chip{display:flex;flex-wrap:wrap;max-width:100%;gap:0 10px;align-items:baseline;padding:8px 14px;border:2px solid var(--linha);border-radius:var(--r-pill);background:#fff}
 .chip .name{font-size:1.1rem}
 .chip .price{font-size:1.1rem}
 .nores{margin-top:24px;padding:20px;border:2px dashed var(--borda-campo);border-radius:var(--r-btn);text-align:center}
 .nores strong{display:block;font-size:1.2rem;margin-bottom:4px}
-.results-head{margin-top:18px;font-size:1.05rem}
+.results-head{margin-top:18px;font-size:1.05rem;overflow-wrap:anywhere}
 
 /* ---------- rodapé ---------- */
 footer{margin-top:40px;background:var(--tinta);color:var(--esmalte);border-top:10px solid var(--amarelo)}
@@ -156,19 +156,19 @@ footer .wrap{padding-top:28px;padding-bottom:32px;text-align:center}
 .f-avaliar svg,.ok-avaliar svg{width:22px;height:22px;flex:none}
 
 /* ---------- botão "Ver pedido e enviar" ---------- */
-.bagbtn{position:fixed;z-index:30;left:var(--gl);right:var(--gr);bottom:max(12px,env(safe-area-inset-bottom,0px));max-width:728px;margin:0 auto;display:flex;align-items:center;gap:14px;min-height:64px;padding:10px 18px;border:3px solid var(--tinta);border-radius:16px;background:var(--amarelo);color:var(--tinta);text-align:left;box-shadow:0 3px 0 var(--tinta)}
+.bagbtn{position:fixed;z-index:30;left:var(--gl);right:var(--gr);bottom:max(12px,env(safe-area-inset-bottom,0px));max-width:728px;margin:0 auto;display:flex;align-items:center;gap:14px;min-height:64px;padding:8px 12px;border:3px solid var(--tinta);border-radius:16px;background:var(--amarelo);color:var(--tinta);text-align:left;box-shadow:0 3px 0 var(--tinta)}
 .bagbtn:active{transform:translateY(2px);box-shadow:0 2px 0 var(--tinta)}
-.bagbtn .n{flex:none;display:grid;place-items:center;min-width:40px;height:40px;padding:0 8px;border-radius:var(--r-pill);background:var(--tinta);color:var(--amarelo);font-weight:700;font-size:1.2rem}
+.bagbtn .n{display:none}
 .bagbtn .tv{flex:1;min-width:0;display:flex;flex-direction:column}
-.bagbtn .t{font-weight:700;font-size:1.2rem;line-height:1.15}
-.bagbtn .sub{font-size:1rem}
-.bagbtn .v{flex:none;font-weight:700;font-size:1.25rem;font-variant-numeric:tabular-nums}
+.bagbtn .t{font-weight:700;font-size:1.15rem;line-height:1.15;white-space:nowrap}
+.bagbtn .sub{font-size:1.05rem;white-space:nowrap}
+.bagbtn .v{font-weight:700;font-variant-numeric:tabular-nums}
 @media (prefers-reduced-motion:no-preference){.bagbtn.bump{animation:bump .35s}@keyframes bump{40%{transform:scale(1.04)}}}
 
 /* ---------- janelas ---------- */
 .overlay{position:fixed;inset:0;z-index:50;display:flex;align-items:flex-end;justify-content:center;background:rgba(22,22,22,.55)}
-.sheet{display:flex;flex-direction:column;width:100%;max-width:640px;max-height:94vh;max-height:94dvh;background:var(--esmalte);border-radius:18px 18px 0 0;border:3px solid var(--tinta);border-bottom:0;overflow:hidden}
-@media (min-width:700px){.overlay{align-items:center}.sheet{border-radius:18px;border-bottom:3px solid var(--tinta);max-height:90vh}}
+.sheet{display:flex;flex-direction:column;width:100%;max-width:640px;max-height:94%;background:var(--esmalte);border-radius:18px 18px 0 0;border:3px solid var(--tinta);border-bottom:0;overflow:hidden}
+@media (min-width:700px){.overlay{align-items:center}.sheet{border-radius:18px;border-bottom:3px solid var(--tinta);max-height:90%}}
 .sh-head{display:flex;align-items:flex-start;gap:12px;padding:16px var(--gr) 14px var(--gl);background:var(--amarelo);border-bottom:3px solid var(--tinta)}
 .sh-head h2{margin:0;font-family:var(--letreiro);font-weight:400;font-size:clamp(1.5rem,6vw,1.9rem);line-height:1.1}
 .sh-head p{margin:4px 0 0;font-weight:700}
@@ -228,6 +228,12 @@ details.vermsg summary{min-height:var(--toque);display:flex;align-items:center;f
 .msg{margin:8px 0 0;padding:14px;border:2px solid var(--linha);border-radius:var(--r-ctl);background:#fff;font-family:var(--texto);font-size:1rem;white-space:pre-wrap;word-break:break-word}
 .ok-t{font-family:var(--letreiro);font-size:2.2rem;line-height:1.05;margin-bottom:8px}
 .ok-txt{font-size:1.2rem}
+/* fonte gigante em tela estreita: título quebra em vez de empurrar a página para o lado */
+h1,h2,.ok-t,.sh-head p,.placa-de,.casa-selo,.f-name{overflow-wrap:break-word}
+.nores,.ok-txt{overflow-wrap:anywhere}
+.sec-head h2,.sh-head h2{max-width:100%;min-width:0}
+/* tela baixa (celular deitado, fonte gigante): a janela rola inteira e os botões ficam presos embaixo */
+@media (max-height:560px){.sheet{overflow-y:auto;overscroll-behavior:contain}.sh-body{flex:1 0 auto;overflow:visible}.sh-foot{position:sticky;bottom:0;z-index:1;padding-top:10px;padding-bottom:max(10px,env(safe-area-inset-bottom,0px));gap:8px}#footBag{flex-direction:row;flex-wrap:wrap}#footBag .total{flex:1 1 100%}#footBag .btn{flex:1 1 180px}}
 .ok-avaliar{display:inline-flex;align-items:center;gap:8px;min-height:var(--toque);font-weight:700;text-decoration:underline;text-underline-offset:4px}
 
 /* aviso (toast) */
@@ -237,6 +243,7 @@ details.vermsg summary{min-height:var(--toque);display:flex;align-items:center;f
 .toast small{font-size:1rem;color:#e9e4d6}
 .toast .desfazer{align-self:flex-start;min-height:var(--toque);margin-top:6px;padding:0 16px;border:2px solid var(--amarelo);border-radius:var(--r-ctl);background:transparent;color:var(--amarelo);font-weight:700}
 body.lock .toast{top:max(12px,env(safe-area-inset-top,0px));bottom:auto}
+@media print{.ferramentas,.add,.bagbtn,.overlay,.toast,.repetir,.f-avaliar{display:none!important}.placa,.casa,.sec-head h2{box-shadow:none}body{padding:0}}
 </style>
 </head>
 <body>
@@ -261,6 +268,7 @@ body.lock .toast{top:max(12px,env(safe-area-inset-top,0px));bottom:auto}
   </div>
 </div>
 
+<noscript><style>#carregando{display:none}</style><div class="wrap nores"><strong>Ative o JavaScript</strong> Para ver o cardápio e pedir, ative o JavaScript do navegador.</div></noscript>
 <main class="wrap">
   <section class="repetir" id="repetir" hidden>
     <h2>Já pediu por aqui antes?</h2>
@@ -274,15 +282,14 @@ body.lock .toast{top:max(12px,env(safe-area-inset-top,0px));bottom:auto}
 <footer>
   <div class="wrap">
     <div class="f-name">Lanchonete Bate Papo</div>
-    <div class="f-contato">Matão-SP · WhatsApp (16) 3382-3518</div>
+    <div class="f-contato">Av. Campos Salles, esquina com a Rua&nbsp;Pedro&nbsp;Bigal<br>Matão-SP · WhatsApp (16) 3382-3518</div>
     <a class="btn f-avaliar" href="https://maps.app.goo.gl/JagcmfFRWSRpLccH7" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.8l2.8 5.8 6.3.9-4.6 4.4 1.1 6.3L12 17.2l-5.6 3 1.1-6.3-4.6-4.4 6.3-.9z"/></svg>Avalie a gente no Google</a>
   </div>
 </footer>
 
 <button class="bagbtn" id="bagbtn" type="button" hidden>
-  <span class="n" id="bagN">0</span>
-  <span class="tv"><span class="t">Ver pedido e enviar</span><small class="sub" id="bagSub">0 itens</small></span>
-  <span class="v" id="bagV">R$ 0,00</span>
+  <span class="n" id="bagN" aria-hidden="true">0</span>
+  <span class="tv"><span class="t">Ver pedido e enviar</span><span class="sub"><span id="bagSub">0 itens</span> · <b class="v" id="bagV">R$ 0,00</b></span></span>
 </button>
 
 <!-- janela: o lanche (tudo numa tela só) -->

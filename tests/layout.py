@@ -7,7 +7,7 @@ estado pela sacola no localStorage + reload e percorre a janela do lanche e a sa
 cliques reais. Em cada estado mede, no próprio navegador:
   1. botões/links visíveis dentro da tela e sem conteúdo estourando (scrollWidth);
   2. alvo de toque >= 44x44 nos aparelhos de toque;
-  3. #bagbtn com "Ver meu pedido" em 1 linha e altura <= 80px (<= 100px com zoom 1.3);
+  3. #bagbtn com "Ver pedido e enviar" em 1 linha e altura <= 80px (<= 100px com zoom 1.3);
   4. toast sem encostar no #bagbtn; tocar no toast só fecha o aviso (some em até ~600ms, não abre
      janela nenhuma e não mexe na sacola). Antes era pointer-events:none, mas aí o toque vazava
      para o lanche de baixo (defeito achado pelos clientes) — o diretor trocou o critério.;
@@ -45,7 +45,7 @@ EXCECOES_ALVO = {
 ALTURA_BAG = {None: 80, "1.3": 100}
 
 def pedido(*linhas):
-    return json.dumps([{"id": i, "qtd": q, "adds": a, "obs": o} for (i, q, a, o) in linhas])
+    return json.dumps([{"id": i, "qtd": q, "adds": a, "sem": ["alface", "tomate", "batata-palha", "maionese"], "obs": o} for (i, q, a, o) in linhas])
 
 UM_ITEM = pedido(("hamburguer/x-tudo", 1, [], ""))
 TRES_LINHAS = pedido(("hamburguer/x-tudo", 1, ["complementos/ovo", "complementos/bacon"], "sem tomate e sem cebola, por favor bem passado"),
@@ -172,8 +172,8 @@ window.__L = (() => {
     let tit = null;
     const w = document.createTreeWalker(b, NodeFilter.SHOW_TEXT); let n;
     while ((n = w.nextNode())) {
-      const i = n.textContent.search(/ver meu pedido/i);
-      if (i >= 0) { const rg = document.createRange(); rg.setStart(n, i); rg.setEnd(n, i + 14); tit = linhas(rg); break; }
+      const i = n.textContent.search(/ver pedido e enviar/i);
+      if (i >= 0) { const rg = document.createRange(); rg.setStart(n, i); rg.setEnd(n, i + 19); tit = linhas(rg); break; }
     }
     return {h: f(r.height), w: f(r.width), tit};
   }
@@ -240,7 +240,7 @@ def rodar(browser, ap):
 
     def carregar(sacola=None, ultimo=None):
         pg.goto(URL); pg.wait_for_selector("#carregando", state="detached")
-        pg.evaluate("([s,u]) => { localStorage.clear(); if (s) localStorage.setItem('bp-sacola-v2', s); if (u) localStorage.setItem('bp-ultimo', u); }", [sacola, ultimo])
+        pg.evaluate("([s,u]) => { localStorage.clear(); if (s) localStorage.setItem('bp-sacola-v3', s); if (u) localStorage.setItem('bp-ultimo', u); }", [sacola, ultimo])
         pg.reload(); pg.wait_for_selector("#carregando", state="detached")
         pg.evaluate("document.fonts.ready")
         if zoom: pg.evaluate(f"document.documentElement.style.zoom = '{zoom}'")
@@ -258,7 +258,7 @@ def rodar(browser, ap):
             check(b is not None, f"{rot} · #bagbtn aparece", "3. #bagbtn")
             if b:
                 lim = ALTURA_BAG[zoom]
-                check(b["tit"] == 1, f"{rot} · #bagbtn \"Ver meu pedido\" em 1 linha (medido: {b['tit']} linhas)", "3. #bagbtn título em várias linhas")
+                check(b["tit"] == 1, f"{rot} · #bagbtn \"Ver pedido e enviar\" em 1 linha (medido: {b['tit']} linhas)", "3. #bagbtn título em várias linhas")
                 check(b["h"] <= lim, f"{rot} · #bagbtn altura {b['h']}px <= {lim}px", "3. #bagbtn alto demais")
         if toast:
             t = pg.evaluate("window.__L.toast()")
@@ -272,7 +272,7 @@ def rodar(browser, ap):
         check(not hz, f"{rot} · sem rolagem horizontal {lista(hz)}", "6. rolagem horizontal")
         if toast and t:
             # 4b. tocar no centro do aviso: ele some, nada abre, a sacola não muda (toque não vaza)
-            antes = pg.evaluate("localStorage.getItem('bp-sacola-v2')")
+            antes = pg.evaluate("localStorage.getItem('bp-sacola-v3')")
             if toque: pg.touchscreen.tap(t["cx"], t["cy"])
             else: pg.mouse.click(t["cx"], t["cy"])
             try:
@@ -282,15 +282,15 @@ def rodar(browser, ap):
                 sumiu = False
             pg.wait_for_timeout(150)
             abertas = pg.evaluate("['ovItem','ovBag'].filter(i => { const o = document.getElementById(i); return o && !o.hidden && o.getClientRects().length; })")
-            depois = pg.evaluate("localStorage.getItem('bp-sacola-v2')")
+            depois = pg.evaluate("localStorage.getItem('bp-sacola-v3')")
             check(sumiu, f"{rot} · tocar no toast fecha o aviso em até 600ms", "4. toque no toast não fecha o aviso")
             check(not abertas, f"{rot} · tocar no toast não abre janela (abriu: {', '.join('#' + a for a in abertas)})", "4. toque no toast vaza e abre janela")
             check(antes == depois, f"{rot} · tocar no toast não muda a sacola" + ("" if antes == depois else f" (antes {len(json.loads(antes or '[]'))} linhas, depois {len(json.loads(depois or '[]'))} linhas)"), "4. toque no toast muda a sacola")
 
-    JANELA = ".sheet h3"
+    JANELA = ".sh-head h2, .sheet h3"
     # --- vazio (com "Pedir de novo") + busca ---
     carregar(None, TRES_LINHAS)
-    medir("vazio", titulos="main h2, main .name, .promo h2, .promo h3")
+    medir("vazio", titulos="main h2, main .name, .casa h2, .placa h1")
     pg.fill("#busca", "frango"); pg.wait_for_timeout(200)
     medir("busca", titulos="#resultados .name")
     # --- 1 item + janela do lanche em cada passo (cliques reais) ---
@@ -302,18 +302,25 @@ def rodar(browser, ap):
     medir("lanche: quantidade", titulos=JANELA)
     for _ in range(9): pg.click('#ovItem [data-qd="1"]')
     medir("lanche: quantidade 10")
-    pg.click('#itFoot [data-acao="continuar"]'); pg.wait_for_timeout(120)
-    medir("lanche: iguais ou diferentes?")
-    pg.click('#ovItem [data-modo="diferentes"]'); pg.wait_for_timeout(120)
-    medir("lanche: do seu jeito (diferentes)")
-    pg.locator("#ovItem .trocar").first.click(); pg.wait_for_timeout(120)
+    pg.click('#ovItem [data-outros]'); pg.wait_for_timeout(120)
+    for t in pg.eval_on_selector_all("#ovItem .sem", "e => e.map(x => x.dataset.sem)")[:5]:
+        pg.locator(f'#ovItem .sem[data-sem="{t}"]').click()
     for a in ("complementos/catupiry", "complementos/bacon", "complementos/hamburguer"):
         pg.locator(f'#ovItem .opt[data-add="{a}"]').first.click()
-    medir("lanche: do seu jeito (3 adicionais)")
-    pg.click('#itFoot [data-acao="continuar"]'); pg.wait_for_selector('#itFoot [data-acao="confirmar"]'); pg.wait_for_timeout(120)
-    medir("lanche: conferir (10x com adicionais)")
+    pg.fill("#recado", "tomate"); pg.wait_for_timeout(120)
+    medir("lanche: tudo marcado + dica (10x)", titulos=JANELA)
+    pg.evaluate("document.querySelector('#itBody').scrollTop = 1e6"); pg.wait_for_timeout(80)
+    medir("lanche: rolado até o fim")
     pg.click('#itFoot [data-acao="confirmar"]'); pg.wait_for_selector("#ovItem", state="hidden"); pg.wait_for_timeout(250)
     medir("depois de adicionar (toast)", bag=True, toast=True)
+    # --- o lanche com mais ingredientes, com "Tirar outra coisa" aberto ---
+    pg.goto(URL); pg.wait_for_selector("#carregando", state="detached")
+    if zoom: pg.evaluate(f"document.documentElement.style.zoom = '{zoom}'")
+    b = pg.locator('button.add[aria-label="Pedir X-Especial"]').first
+    b.scroll_into_view_if_needed(); b.click(); pg.wait_for_selector("#ovItem:not([hidden])")
+    pg.click('#ovItem [data-outros]'); pg.wait_for_timeout(120)
+    medir("X-Especial: todos os Sem X", titulos=JANELA)
+    pg.click("#ovItem [data-close]"); pg.wait_for_timeout(450)
     # --- 3 linhas com adicionais + sacola em cada passo ---
     carregar(TRES_LINHAS)
     medir("3 linhas", bag=True)
@@ -321,8 +328,8 @@ def rodar(browser, ap):
     medir("sacola: lista", titulos=JANELA)
     pg.evaluate("document.querySelector('#stepBag').scrollTop = 1e6"); pg.wait_for_timeout(80)
     medir("sacola: lista rolada até o fim")
-    pg.click("#irNome"); pg.wait_for_selector("#footNome:not([hidden])"); pg.wait_for_timeout(150)
-    medir("sacola: nome", titulos=JANELA)
+    pg.fill("#nome", ""); pg.click("#enviar"); pg.wait_for_timeout(150)
+    medir("sacola: sem nome (aviso)", titulos=JANELA)
     pg.fill("#nome", "Maria Aparecida"); pg.click("#enviar"); pg.wait_for_selector("#footOk:not([hidden])"); pg.wait_for_timeout(150)
     medir("sacola: enviado", titulos=JANELA)
     # --- 60 itens / total alto + aviso longo do limite ---

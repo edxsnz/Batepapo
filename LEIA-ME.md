@@ -1,4 +1,4 @@
-# Cardápio Lanchonete Bate Papo — Versão 3
+# Cardápio Lanchonete Bate Papo — Versão 4
 
 ## Arquivos
 
@@ -80,16 +80,31 @@ O sabotador usa sementes fixas: se ele achar um defeito, o defeito aparece sempr
 - O aviso "Pronto!" fica acima do botão "Ver meu pedido"; tocar nele só fecha o aviso.
 - Teste de layout: `cd tests && python3 layout.py` (com o site em http://127.0.0.1:8765/). Ele confere 16 tamanhos de tela (celular pequeno, comum, grande, deitado, fonte grande, tablet e PC) em 18 situações do pedido e reprova botão fora da tela, cortado, pequeno demais, aviso cobrindo o botão ou palavra de título partida.
 
-## Visual da Versão 3
+## Versão 4: site novo (dezembro de 2026)
 
-- **Ideia:** o quadro de letras de feltro com os preços, pendurado na parede de azulejo da lanchonete, com o barrado de azulejo vermelho embaixo. O quadro aparece na capa e no rodapé; o resto do site é limpo, para ficar fácil de ler.
-- **Quadro da capa:** mostra alguns lanches com o preço de verdade, puxado do `cardapio.js` (muda sozinho quando você muda o preço). Tocar numa linha abre o pedido daquele lanche. No celular aparecem 4 lanches; no computador, 6.
-- **Cores** (no começo do CSS do `index.html`): verde-feltro `#1e3b30`, letra `#f2f0e6`, azulejo `#f6f8f5`, mostarda `#f2b807` (botão Pedir), ketchup `#c8321f` (avisos e barrado), verde do WhatsApp `#15803f` só no botão de enviar. O amarelo mostarda é só para botões (o que dá para tocar); o destaque da casa é um quadrinho de feltro.
-- **Letras:** Barlow Condensed (quadro, nomes e preços) e Figtree (textos). Caixa-alta só no quadro, como as letrinhas de verdade.
-- **Ingredientes** aparecem como frase ("Pão, filé, queijo, alface, tomate e batata palha."); no `cardapio.js` continuam escritos do mesmo jeito.
-- As páginas `conferir.html` e `verificar.html` usam o mesmo visual.
-- **Quem já pediu** vê o "Como pedir por aqui" fechado e o "Pedir de novo" no topo (chega mais rápido aos lanches). Quem abrir o "Como pedir" de novo continua vendo ele aberto.
-- **Molhos:** quando todos os lanches de uma seção vêm com maionese, ketchup e mostarda, isso aparece uma vez embaixo do título da seção, em vez de repetir em cada lanche.
+**Visual:** letreiro pintado de lanchonete. Amarelo, vermelho e preto, fundo branco, letra grande e grossa. O nome no topo e os títulos usam a fonte Alfa Slab One; o resto usa Atkinson Hyperlegible, feita para quem enxerga pouco. As páginas `conferir.html` e `verificar.html`, o ícone da tela inicial e a imagem de compartilhar seguem o mesmo visual.
+
+**Jeito de pedir, em 4 toques:**
+1. Toca no lanche.
+2. Numa tela só, escolhe a quantidade, o que tirar, os adicionais e, se quiser, deixa um recado para a cozinha. Toca em "Colocar no pedido".
+3. Toca na barra de baixo, "Ver pedido e enviar". Na mesma tela confere a lista, escreve o nome e toca em "Enviar pelo WhatsApp".
+4. Aparece "Quase lá!": é só tocar em enviar dentro do WhatsApp.
+
+**O que tirar do lanche:** em vez de escrever, a pessoa toca em botões como "Sem tomate" e "Sem cebola", montados com os ingredientes do lanche. Aparecem direto os que o povo mais tira (salada, batata palha e molhos). O resto fica atrás de "Tirar outra coisa". Pão e a carne do lanche nunca aparecem.
+
+**Na mensagem do WhatsApp** vem assim:
+```
+*1x X-SALADA*
+   sem alface, sem tomate
+   Recado: bem passado
+```
+O "Obs: tomate" de antes, que deixava a cozinha na dúvida, acabou. Se a pessoa escrever só "tomate" no recado, o site sugere tocar no botão "Sem tomate".
+
+**Para pedir lanches diferentes** (um sem cebola e outro completo), a pessoa coloca um e depois pede o outro de novo. Cada um vira uma linha no pedido.
+
+**Rodapé:** mostra "Av. Campos Salles, esquina com a Rua Pedro Bigal", "Matão-SP" e o WhatsApp.
+
+**Ingredientes** aparecem como frase ("Pão, filé, queijo, alface, tomate e batata palha."). No `cardapio.js` eles continuam escritos do mesmo jeito. Quando todos os lanches de uma seção vêm com maionese, ketchup e mostarda, isso aparece uma vez embaixo do título.
 
 ## Prévia ao compartilhar o link (WhatsApp, Facebook, Instagram)
 
@@ -102,13 +117,13 @@ O sabotador usa sementes fixas: se ele achar um defeito, o defeito aparece sempr
 O que foi corrigido (cada item tem teste em `tests/corridas.py`):
 - **Atualização no meio do pedido:** se uma versão nova do site chega enquanto o cliente escolhe um lanche (internet lenta, iPhone), a página não recarrega mais na cara dele. Ela espera a janela fechar e o campo de texto ficar vazio, e aí se atualiza sozinha.
 - **Scripts sempre novos:** o `carregar.js` coloca uma "impressão digital" no endereço de cada script (`app.js?v=...`), então o navegador nunca usa um script velho guardado.
-- **Botão voltar do celular:** volta um passo (de "Do seu jeito" para "Quantidade", da tela do nome para o pedido) em vez de fechar tudo.
+- **Botão voltar do celular:** fecha a janela aberta e a pessoa continua no cardápio.
 - **Toques em rajada:** vários toques seguidos em Voltar/Corrigir ou Esc repetido não somam mais vários "voltar" (antes podiam tirar a pessoa do site).
 - **Desfazer:** remover um lanche, baixar para zero ou "Limpar meu pedido" mostra um aviso com o botão **Desfazer**. Com a janela aberta, o aviso aparece no alto da tela e não cobre os botões.
 - **Pedido já enviado:** se o pedido foi enviado há mais de 3 horas e não mudou, o site começa com o pedido vazio na próxima visita (o "Pedir de novo" continua lá).
 - **Lanche que saiu do cardápio:** se você tirar um lanche do `cardapio.js`, quem tinha ele no pedido vê um aviso e o resto do pedido continua.
 - **Página do atendente (`conferir.html`):** confere sozinha enquanto cola ou digita, e entende a mensagem copiada do WhatsApp Web/Desktop (com o "[18:07, 13/11/2026] Rita:" na frente) e de conversa exportada do celular.
-- **Ícone na tela inicial:** "Adicionar à tela inicial" no celular agora mostra o ícone do quadro de feltro e abre como aplicativo (`manifest.webmanifest` e pasta `icones/`).
+- **Ícone na tela inicial:** "Adicionar à tela inicial" no celular mostra o ícone da lanchonete e abre como aplicativo (`manifest.webmanifest` e pasta `icones/`).
 - **iPhone:** rolar até o fim de uma janela não puxa mais o cardápio que está atrás.
 
 Testes: `cd tests && python3 corridas.py` (com o site em http://127.0.0.1:8765/; usa a porta 8791 para simular internet lenta).
