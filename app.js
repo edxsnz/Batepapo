@@ -34,6 +34,7 @@
   }
   let sacola = BP.validarSacola(salva, cat);
   // lanche que saiu do cardápio (ou mudou de nome) desde a última visita: sai do pedido, mas o cliente fica sabendo
+  const semSumiu = BP.semPerdidos(salva, cat);         // ingrediente que mudou de nome: o "sem" não vale mais
   const saiuDoCardapio = (Array.isArray(salva) ? salva : []).filter(l => l && typeof l.id === "string" && l.id.includes("/") && !cat.itens[l.id]).length;
   // pedido que já foi enviado há horas não fica preso no botão "Ver pedido" (o "Pedir de novo" continua disponível)
   const ENVIADO_VALE = 3 * 60 * 60 * 1000;
@@ -401,6 +402,7 @@
   }
 
   const sheetItem = $("ovItem");
+  const marcar = (attr, v, on) => sheetItem.querySelectorAll(`[${attr}]`).forEach(b => { if (b.getAttribute(attr) === v) b.setAttribute("aria-pressed", String(on)); });
   sheetItem.addEventListener("click", e => {
     if (!F || historiaPendente) return;
     const t = e.target.closest("button"); if (!t || !sheetItem.contains(t)) return;
@@ -408,10 +410,13 @@
     if (t.hasAttribute("data-outros")) { F.outros = true; renderItem(); return; }
     if (t.dataset.sem && F.it.tiraveis.some(x => x.id === t.dataset.sem)) {
       F.sem.has(t.dataset.sem) ? F.sem.delete(t.dataset.sem) : F.sem.add(t.dataset.sem);
+      if (F.sem.has(t.dataset.sem)) F.adds.forEach(a => { if (BP.tiravelDoAdicional(F.it, cat.itens[a]) === t.dataset.sem) { F.adds.delete(a); marcar("data-add", a, false); } });   // "sem bacon" desmarca "bacon a mais"
       t.setAttribute("aria-pressed", String(F.sem.has(t.dataset.sem))); atualizarItem(); return;
     }
     if (t.dataset.add && cat.itens[t.dataset.add] && cat.itens[t.dataset.add].tipo === "adicional") {
       F.adds.has(t.dataset.add) ? F.adds.delete(t.dataset.add) : F.adds.add(t.dataset.add);
+      const tira = F.adds.has(t.dataset.add) && BP.tiravelDoAdicional(F.it, cat.itens[t.dataset.add]);
+      if (tira && F.sem.delete(tira)) marcar("data-sem", tira, false);                       // "bacon a mais" desmarca "sem bacon"
       t.setAttribute("aria-pressed", String(F.adds.has(t.dataset.add))); atualizarItem(); return;
     }
     if (t.dataset.dica) {
@@ -561,6 +566,7 @@
     const u = ultimoPedido(); if (!u.length) { desenharRepetir(); return; }
     store.set("bp-enviado-em", 0);                 // pedido recolocado ainda não foi enviado: não pode sumir ao recarregar
     mudar(() => u); $("bagbtn").onclick();
+    if (BP.semPerdidos(store.get("bp-ultimo", []), cat)) avisar("Confira seu pedido: um ingrediente mudou no cardápio, então o que você tinha mandado tirar pode ter voltado.", 8000);
   };
 
   /* Nome do lanche e preço sempre na mesma linha no celular: se um nome comprido não couber,
@@ -625,4 +631,5 @@
   // Fica aqui no fim de propósito: a busca usa partes da tela que só existem depois de tudo montado.
   if (busca.value) mostrarBusca();
   if (saiuDoCardapio) avisar(saiuDoCardapio === 1 ? "Um lanche do seu pedido saiu do cardápio e foi retirado." : `${saiuDoCardapio} lanches do seu pedido saíram do cardápio e foram retirados.`, 7000);
+  else if (semSumiu) avisar("Confira seu pedido: um ingrediente mudou no cardápio, então o que você tinha mandado tirar pode ter voltado.", 8000);
 })();

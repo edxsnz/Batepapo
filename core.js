@@ -55,6 +55,24 @@
     });
     return Object.freeze(out);
   }
+  // "Ovo" (adicional) e "2 ovos" (ingrediente) são a mesma coisa: compara sem acento, número e plural.
+  const base = n => fold(n).replace(/^\d+\s+/, "").replace(/[^a-z ]/g, "").trim().replace(/(es|s)$/, "");
+  function tiravelDoAdicional(it, add) {
+    if (!it || !add || !Array.isArray(it.tiraveis)) return null;
+    const b = base(add.nome), t = it.tiraveis.find(x => base(x.nome) === b);
+    return t ? t.id : null;
+  }
+  // Quantos "sem" guardados não existem mais (o ingrediente mudou de nome no cardapio.js): a tela avisa a pessoa.
+  function semPerdidos(salva, cat) {
+    let n = 0;
+    (Array.isArray(salva) ? salva : []).forEach(l => {
+      const it = l && typeof l.id === "string" ? cat.itens[l.id] : null;
+      if (!it || !Array.isArray(it.tiraveis) || !Array.isArray(l.sem)) return;
+      const ids = new Set(it.tiraveis.map(t => t.id));
+      n += new Set(l.sem.filter(x => typeof x === "string" && !ids.has(x))).size;
+    });
+    return n;
+  }
 
   // Lê o cardapio.js e monta um catálogo validado. Itens com preço inválido, sem nome ou repetidos são ignorados
   // (e avisados no console), então um erro de digitação num item nunca derruba o site inteiro.
@@ -99,11 +117,13 @@
       if (!Number.isFinite(qtd) || qtd < 1) return;
       qtd = Math.min(qtd, LIMITES.qtdItem, LIMITES.itensSacola - total);
       if (qtd < 1) return;
-      const adds = it.tipo === "lanche"
+      let adds = it.tipo === "lanche"
         ? [...new Set((Array.isArray(l.adds) ? l.adds : []).filter(a => typeof a === "string" && cat.itens[a] && cat.itens[a].tipo === "adicional"))].sort()
         : [];
       const pedidos = new Set((Array.isArray(l.sem) ? l.sem : []).filter(x => typeof x === "string"));
       const sem = it.tiraveis.filter(t => pedidos.has(t.id)).map(t => t.id);   // na ordem dos ingredientes
+      const semSet = new Set(sem);
+      adds = adds.filter(a => !semSet.has(tiravelDoAdicional(it, cat.itens[a])));   // "sem bacon" e "bacon a mais" juntos: vale o "sem" (não cobra)
       const obs = limpar(l.obs, LIMITES.obs);
       const linha = { id: it.id, qtd, adds, sem, obs };
       const k = chave(linha);
@@ -281,5 +301,5 @@
     return { url, longo: url.length > LIMITE_URL };
   }
 
-  root.BP = Object.freeze({ fold, slug, centavos, brl, limpar, LIMITES, catalogo, validarSacola, chave, precoLinha, totalSacola, contar, mensagem, agrupar, frase, dicasObs, lerMensagem, urlWhats });
+  root.BP = Object.freeze({ fold, slug, centavos, brl, limpar, LIMITES, catalogo, validarSacola, chave, precoLinha, totalSacola, contar, mensagem, agrupar, frase, dicasObs, lerMensagem, urlWhats, tiravelDoAdicional, semPerdidos });
 })(typeof window !== "undefined" ? window : globalThis);

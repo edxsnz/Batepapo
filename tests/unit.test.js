@@ -235,3 +235,23 @@ test("recado só com o nome do ingrediente sugere o botão Sem X", () => {
   assert.ok(d.some(x => x.tipo === "sem" && x.sem === tir(it, "Tomate")), JSON.stringify(d));
   assert.ok(!BP.dicasObs(it, [], "mais tomate", 1, true, cat).some(x => x.tipo === "sem"));
 });
+
+test("o mesmo ingrediente não fica com 'Sem' e 'a mais' ao mesmo tempo", () => {
+  const xb = cat.itens[id("Hambúrguer", "X-Bacon")], bacon = id("Complementos", "Bacon");
+  assert.equal(BP.tiravelDoAdicional(xb, cat.itens[bacon]), tir(xb, "Bacon"));
+  const s = BP.validarSacola([{ id: xb.id, qtd: 1, adds: [bacon], sem: [tir(xb, "Bacon")] }], cat);
+  assert.deepEqual(s[0].adds, []);                       // não cobra o bacon que a pessoa mandou tirar
+  assert.deepEqual(s[0].sem, [tir(xb, "Bacon")]);
+  assert.equal(BP.totalSacola(s, cat), xb.preco);
+  const xt = cat.itens[id("Hambúrguer", "X-Tudo")], ovo = cat.itens[id("Complementos", "Ovo")];
+  const tOvo = xt.tiraveis.find(t => /^ovos?$/.test(BP.fold(t.nome)));
+  if (tOvo) assert.equal(BP.tiravelDoAdicional(xt, ovo), tOvo.id);   // "Ovo" casa com "2 ovos"
+  assert.equal(BP.tiravelDoAdicional(xs(), cat.itens[bacon]), null);  // X-Salada não tem bacon para tirar
+});
+
+test("conta os 'sem' que sumiram porque o ingrediente mudou de nome", () => {
+  const it = xs();
+  assert.equal(BP.semPerdidos([{ id: it.id, qtd: 1, sem: [tir(it, "Tomate"), "tomate-fresco"] }], cat), 1);
+  assert.equal(BP.semPerdidos([{ id: it.id, qtd: 1, sem: [tir(it, "Tomate")] }], cat), 0);
+  assert.equal(BP.semPerdidos([null, { id: "nao/existe", sem: ["x"] }, { id: it.id, sem: "lixo" }], cat), 0);
+});

@@ -279,6 +279,23 @@ with sync_playwright() as p:
     check(pg.locator("#msgLongo").is_hidden(), "pedido pequeno não mostra aviso de pedido grande")
     ctx.close()
 
+    print("\n[11b] 'Sem' e 'a mais' do mesmo ingrediente não ficam juntos; 'sem' perdido avisa")
+    ctx = b.new_context(); pg = nova(ctx); pg.goto(URL); pg.wait_for_selector("#carregando", state="detached")
+    pg.locator('.item:has(.name:text-is("X-Bacon")) .add').first.click(); pg.wait_for_selector("#ovItem:not([hidden])")
+    if pg.locator('#itBody .sem[data-sem="bacon"]').count() == 0: pg.click("#itBody [data-outros]")
+    semB = '#itBody .sem[data-sem="bacon"]'; addB = '#itBody .opt:has-text("Bacon")'
+    pg.click(semB); pg.click(addB)
+    check(pg.get_attribute(semB, "aria-pressed") == "false" and pg.get_attribute(addB, "aria-pressed") == "true", "marcar '+ bacon' desmarca 'Sem bacon'")
+    pg.click(semB)
+    check(pg.get_attribute(semB, "aria-pressed") == "true" and pg.get_attribute(addB, "aria-pressed") == "false", "marcar 'Sem bacon' desmarca '+ bacon'")
+    ctx.close()
+    ctx = b.new_context(); pg = nova(ctx); pg.goto(URL); pg.wait_for_selector("#carregando", state="detached")
+    xs_id = pg.evaluate("Object.values(BP.catalogo(window.CARDAPIO).itens).find(i => i.nome === 'X-Salada').id")
+    pg.evaluate("v => localStorage.setItem('bp-sacola-v3', JSON.stringify([{id: v, qtd: 1, adds: [], sem: ['tomate', 'tomate-fresco'], obs: ''}]))", xs_id)
+    pg.reload(); pg.wait_for_selector("#carregando", state="detached"); pg.wait_for_timeout(300)
+    check(pg.is_visible("#toast") and "ingrediente" in pg.text_content("#toast"), f"'sem' que sumiu do cardápio avisa a pessoa: {pg.text_content('#toast')!r}")
+    ctx.close()
+
     print("\n[12] Verificar cardápio")
     ctx = b.new_context(); pg = nova(ctx); pg.goto(URL + "verificar.html"); pg.wait_for_timeout(300)
     check("Tudo certo" in pg.text_content("#out") and not pg._erros, "página de verificação mostra o cardápio sem erros")
