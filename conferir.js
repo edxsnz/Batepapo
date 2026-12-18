@@ -20,7 +20,8 @@
         <table><tbody>${r.linhas.map(l => `<tr><td>
             <div class="nm">${l.qtd}x ${esc(l.item.nome)}</div>
             ${l.adds.length ? `<div class="sub">+ ${l.adds.map(a => esc(a.nome)).join(", ")}${l.qtd > 1 ? " (em cada)" : ""}</div>` : ""}
-            ${l.obs ? `<div class="sub">Obs: ${esc(l.obs)}</div>` : ""}
+            ${l.sem && l.sem.length ? `<div class="sub">${l.sem.map(t => "sem " + esc(t.nome.toLowerCase())).join(", ")}</div>` : ""}
+            ${l.obs ? `<div class="sub">Recado: ${esc(l.obs)}</div>` : ""}
             <div class="sub">${l.qtd} × ${BP.brl(l.unit)}</div>
           </td><td class="v">${BP.brl(l.subtotal)}</td></tr>`).join("")}</tbody></table>
         <div class="tot"><span>Total</span><strong>${BP.brl(r.total)}</strong></div>

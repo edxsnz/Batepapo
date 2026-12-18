@@ -63,7 +63,7 @@ function invariantes(s, rotulo) {
     assert.ok(!PROIBIDOS.test(l.obs), rotulo + ": obs com caractere proibido " + JSON.stringify(l.obs));
     assert.ok(!/[\uD800-\uDFFF]/.test(l.obs.replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, "")), rotulo + ": obs com surrogate solto");
     const k = BP.chave(l); assert.ok(!chaves.has(k), rotulo + ": linhas iguais não juntaram"); chaves.add(k);
-    assert.deepEqual(Object.keys(l).sort(), ["adds", "id", "obs", "qtd"], rotulo + ": campos extras (" + Object.keys(l) + ")");
+    assert.deepEqual(Object.keys(l).sort(), ["adds", "id", "obs", "qtd", "sem"], rotulo + ": campos extras (" + Object.keys(l) + ")");
   }
 }
 

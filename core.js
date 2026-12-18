@@ -38,6 +38,24 @@
 
   const LIMITES = { qtdItem: 30, itensSacola: 60, linhas: 40, nome: 40, obs: 80 };
 
+  // Ingredientes que o cliente pode tirar com um toque ("Sem tomate"). Não entram o pão nem a carne que
+  // dá nome ao lanche (sem ela sobra pão com queijo). "comum" = aparece direto; o resto fica em "Tirar outra coisa".
+  const CARNES = new Set(["hamburguer", "hamburgueres", "file", "file de frango", "contra file", "calabresa"]);
+  const COMUNS = new Set(["alface", "tomate", "cebola", "milho", "batata palha", "maionese", "ketchup", "mostarda"]);
+  function tiraveisDe(ingredientes) {
+    const out = [], ids = new Set();
+    let primeira = true;
+    String(ingredientes || "").slice(0, 1000).replace(/\s+/g, " ").split(/,| e /).forEach(p => {   // texto gigante não trava
+      const nome = limpar(p, 40).replace(/^\d+\s+/, ""), f = fold(nome), id = slug(nome);
+      if (!id || f === "pao") return;
+      const eraPrimeira = primeira; primeira = false;
+      if (eraPrimeira && CARNES.has(f)) return;
+      if (ids.has(id)) return;
+      ids.add(id); out.push(Object.freeze({ id, nome, comum: COMUNS.has(f) }));
+    });
+    return Object.freeze(out);
+  }
+
   // Lê o cardapio.js e monta um catálogo validado. Itens com preço inválido, sem nome ou repetidos são ignorados
   // (e avisados no console), então um erro de digitação num item nunca derruba o site inteiro.
   function catalogo(C) {
@@ -59,7 +77,7 @@
         const it = Object.freeze({
           id, nome, preco,
           ingredientes: typeof i.ingredientes === "string" ? i.ingredientes : "", destaque: typeof i.destaque === "string" ? limpar(i.destaque, 40) : "",
-          categoria, tipo
+          categoria, tipo, tiraveis: tipo === "lanche" ? tiraveisDe(i.ingredientes) : Object.freeze([])
         });
         itens[it.id] = it;
         (tipo === "adicional" ? adicionais : lista).push(it);
@@ -84,8 +102,10 @@
       const adds = it.tipo === "lanche"
         ? [...new Set((Array.isArray(l.adds) ? l.adds : []).filter(a => typeof a === "string" && cat.itens[a] && cat.itens[a].tipo === "adicional"))].sort()
         : [];
+      const pedidos = new Set((Array.isArray(l.sem) ? l.sem : []).filter(x => typeof x === "string"));
+      const sem = it.tiraveis.filter(t => pedidos.has(t.id)).map(t => t.id);   // na ordem dos ingredientes
       const obs = limpar(l.obs, LIMITES.obs);
-      const linha = { id: it.id, qtd, adds, obs };
+      const linha = { id: it.id, qtd, adds, sem, obs };
       const k = chave(linha);
       if (vistos.has(k)) {                         // linhas iguais viram uma só
         const ant = vistos.get(k), soma = Math.min(ant.qtd + qtd, LIMITES.qtdItem);
@@ -95,7 +115,8 @@
     });
     return out;
   }
-  const chave = l => l.id + "|" + l.adds.join(",") + "|" + fold(l.obs);
+  const chave = l => l.id + "|" + l.adds.join(",") + "|" + (l.sem || []).join(",") + "|" + fold(l.obs);
+  const nomeTiravel = (it, s) => { const t = it.tiraveis.find(x => x.id === s); return t ? t.nome.toLowerCase() : s; };
   const precoLinha = (l, cat) => (cat.itens[l.id].preco + l.adds.reduce((s, a) => s + cat.itens[a].preco, 0)) * l.qtd;
   const totalSacola = (s, cat) => s.reduce((t, l) => t + precoLinha(l, cat), 0);
   const contar = s => s.reduce((t, l) => t + l.qtd, 0);
@@ -111,8 +132,10 @@
       const variacoes = sacola.filter(x => x.id === l.id).length > 1;
       L.push("", `*${l.qtd}x ${it.nome.toUpperCase()}*`);
       l.adds.forEach(a => L.push(`   + adicional de ${cat.itens[a].nome.toLowerCase()}${l.qtd > 1 ? " (em cada)" : ""}`));
-      if (variacoes && !l.adds.length && !l.obs) L.push("   do jeito do cardápio");
-      if (l.obs) L.push("   Obs: " + l.obs);
+      const sem = l.sem || [];
+      if (sem.length) L.push("   " + sem.map(s => "sem " + nomeTiravel(it, s)).join(", "));
+      if (variacoes && !l.adds.length && !sem.length && !l.obs) L.push("   do jeito do cardápio");
+      if (l.obs) L.push("   Recado: " + l.obs);
     });
     L.push("", SEP, "", "Obrigado!");
     return L.join("\n");
@@ -129,7 +152,10 @@
   function frase(l, cat) {
     const it = cat.itens[l.id];
     let s = `${l.qtd} ${it.nome}`;
-    if (l.adds.length) s += (l.qtd > 1 ? ", cada um com " : " com ") + juntar(l.adds.map(a => cat.itens[a].nome.toLowerCase())) + " a mais";
+    const partes = [], sem = l.sem || [];
+    if (l.adds.length) partes.push("com " + juntar(l.adds.map(a => cat.itens[a].nome.toLowerCase())) + " a mais");
+    if (sem.length) partes.push("sem " + juntar(sem.map(x => nomeTiravel(it, x))));
+    if (partes.length) s += (l.qtd > 1 ? ", cada um " : " ") + partes.join(" e ");
     else if (it.tipo === "lanche") s += " do jeito do cardápio";
     return s;
   }
@@ -152,10 +178,12 @@
   }
   const temPalavra = (o, v) => new RegExp(" " + v + "s? ").test(o);
   const pedeSem = (o, v) => new RegExp(" " + SEM + " " + ART + v + "s? ").test(o);
-  function dicasObs(it, adds, obs, qtd, iguais, cat) {
+  function dicasObs(it, adds, obs, qtd, iguais, cat, semMarcados) {
     const o = norm(obs), out = [];
     if (!o.trim() || !it || it.tipo !== "lanche") return out;
+    let separar = false;
     if (qtd > 1 && iguais && / (\d+|um|uma|dois|duas|tres|so|apenas|somente|metade) /.test(o) && / (com|sem|mais|extra) /.test(o)) {
+      separar = true;
       out.push({ tipo: "separar", texto: `Pelo que você escreveu, parece que ${qtd === 2 ? "os 2 não vão iguais" : "nem todos os " + qtd + " vão iguais"}. Quer montar cada um separado? Assim a cozinha não se confunde.` });
     }
     const ing = norm(it.ingredientes);
@@ -165,7 +193,7 @@
       if (!temPalavra(o, n)) return;
       const marcado = adds.includes(a.id);
       if (pedeSem(o, n)) {
-        if (marcado) out.push({ tipo: "conflito", add: a.id, texto: `Você marcou ${a.nome.toLowerCase()} a mais, mas escreveu "sem ${a.nome.toLowerCase()}". Quer tirar o adicional?` });
+        if (marcado) { avisados.add(n); out.push({ tipo: "conflito", add: a.id, texto: `Você marcou ${a.nome.toLowerCase()} a mais, mas escreveu "sem ${a.nome.toLowerCase()}". Quer tirar o adicional?` }); }
         return;
       }
       if (!marcado && (MAIS.test(o) || !ing.includes(" " + n + " "))) {
@@ -179,6 +207,20 @@
       avisados.add(v);
       out.push({ tipo: "info", texto: `O ${it.nome} já vem sem ${v}, não precisa pedir.` });
     });
+    // "tomate" ou "sem tomate" escrito no recado: o certo é o botão "Sem tomate" (a cozinha entende sem dúvida).
+    // Só quando o recado é só nome de ingrediente ou pede "sem": "ovo bem passado" é recado de verdade.
+    if (!separar) {
+      const ts = it.tiraveis || [], ja = new Set(semMarcados || []);
+      let resto = o;
+      [...ts].sort((a, b) => b.nome.length - a.nome.length).forEach(t => { resto = resto.split(" " + norm(t.nome).trim() + " ").join("  ").split(" " + norm(t.nome).trim() + "s ").join("  "); });
+      const soNomes = !resto.replace(/ (e|sem|tirar|tira|o|a|os|as) /g, " ").replace(/ (e|sem|tirar|tira|o|a|os|as) /g, " ").trim();
+      ts.forEach(t => {
+        const n = norm(t.nome).trim();
+        if (ja.has(t.id) || avisados.has(n) || !temPalavra(o, n) || MAIS.test(o)) return;
+        if (!soNomes && !pedeSem(o, n)) return;
+        out.push({ tipo: "sem", sem: t.id, texto: `Você escreveu "${t.nome.toLowerCase()}" no recado. Se é para tirar, use o botão "Sem ${t.nome.toLowerCase()}", que a cozinha entende na hora.` });
+      });
+    }
     return out;
   }
 
@@ -208,7 +250,7 @@
       if ((m = t.match(/^(\d{1,4})\s*x\s+(.+)$/i))) {
         const it = porNome[k("lanche", m[2])] || porNome[k("porcao", m[2])], qtd = Number(m[1]);
         if (it && qtd >= 1 && qtd <= LIMITES.qtdItem && itens + qtd <= LIMITES.itensSacola && linhas.length < LIMITES.linhas) {
-          atual = { item: it, qtd, adds: [], obs: "" }; linhas.push(atual); itens += qtd;
+          atual = { item: it, qtd, adds: [], sem: [], obs: "" }; linhas.push(atual); itens += qtd;
         } else { atual = null; estranhas.push(raw.trim()); }
         return;
       }
@@ -217,7 +259,13 @@
         if (a && !atual.adds.includes(a)) atual.adds.push(a); else estranhas.push(raw.trim());
         return;
       }
-      if ((m = t.match(/^obs:\s*(.*)$/i)) && atual) { atual.obs = limpar(m[1], LIMITES.obs); return; }
+      if ((m = t.match(/^(?:recado|obs):\s*(.*)$/i)) && atual) { atual.obs = limpar(m[1], LIMITES.obs); return; }
+      if (/^sem\s/i.test(t) && atual && atual.item.tipo === "lanche") {
+        const achados = t.split(/\s*,\s*/).map(p => { const mm = p.match(/^sem\s+(.+)$/i); return mm && atual.item.tiraveis.find(x => k("", x.nome) === k("", mm[1])); });
+        if (achados.every(Boolean) && new Set(achados).size === achados.length && !achados.some(a => atual.sem.includes(a))) atual.sem.push(...achados);
+        else estranhas.push(raw.trim().slice(0, 120));
+        return;
+      }
       if (/^do jeito do card[aá]pio$/i.test(t) && atual) return;
       estranhas.push(raw.trim().slice(0, 120));
     });

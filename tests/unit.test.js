@@ -42,7 +42,7 @@ test("sacola adulterada no navegador é corrigida", () => {
     { id: por, qtd: 1e9, adds: [bac] },                    // porção não leva adicional; qtd limitada
   ], cat);
   assert.equal(s.length, 2);
-  assert.deepEqual(s[0], { id: xt, qtd: 2, adds: [bac], obs: "sem tomate 2x X-ESPECIAL abc" });
+  assert.deepEqual(s[0], { id: xt, qtd: 2, adds: [bac], sem: [], obs: "sem tomate 2x X-ESPECIAL abc" });
   assert.equal(s[1].qtd, BP.LIMITES.qtdItem);
   assert.deepEqual(s[1].adds, []);
   assert.ok(!("preco" in s[0]));
@@ -76,7 +76,7 @@ test("mensagem: sem preço, sem numeração, nome limpo", () => {
   assert.ok(!/^\s*\d+\s*[-.)]\s/m.test(m), "não pode ter numeração 1- 2-");
   assert.ok(m.includes("*Cliente:* Maria 1x X-ESPECIAL"), "nome vira uma linha só, sem formatação");
   assert.equal((m.match(/^\*\d+x /gm) || []).length, 2);
-  assert.ok(m.includes("*2x X-BURGUER*") && m.includes("   + adicional de ovo") && m.includes("   Obs: sem cebola"));
+  assert.ok(m.includes("*2x X-BURGUER*") && m.includes("   + adicional de ovo") && m.includes("   Recado: sem cebola"));
 });
 
 test("conferência: mensagem do site é recalculada igual ao site (500 pedidos aleatórios)", () => {
@@ -131,7 +131,8 @@ test("dicas: o site percebe o que o cliente quis dizer", () => {
   assert.equal(tipos("capricha no catupiry"), "add");
   assert.equal(tipos("sem bacon", 1, true, [bac]), "conflito");
   assert.equal(tipos("sem cebola"), "info");                         // X-Tudo não leva cebola
-  assert.equal(tipos("sem tomate"), "");                              // leva tomate: pedido normal
+  assert.equal(tipos("sem tomate"), "sem");                           // leva tomate: sugere o botão "Sem tomate"
+  assert.equal(tipos("tomate e alface"), "sem,sem");                     // só nomes de ingrediente: é para tirar
   assert.equal(tipos("ovo bem passado"), "");                         // já leva ovo: não é adicional
   assert.equal(tipos("bacon a mais", 1, true, [bac]), "");            // já marcou
   assert.equal(tipos(""), "");
@@ -168,4 +169,69 @@ test("conferir entende o carimbo do iPhone (data antes da hora)", () => {
   assert.deepEqual(r.estranhas, []);
   assert.equal(r.cliente, "Rita");
   assert.equal(r.total, 1300);
+});
+
+/* ---------- tirar ingrediente (botões "Sem X") e recado ---------- */
+const xs = () => cat.itens[id("Hambúrguer", "X-Salada")];
+const tir = (it, nome) => it.tiraveis.find(t => t.nome === nome).id;
+
+test("tiraveis do X-Salada: sem pão e sem a carne, com os comuns marcados", () => {
+  assert.deepEqual(xs().tiraveis.map(t => t.nome), ["Queijo", "Alface", "Tomate", "Batata Palha", "Maionese", "Ketchup", "Mostarda"]);
+  const comuns = xs().tiraveis.filter(t => t.comum).map(t => t.nome);
+  assert.deepEqual(comuns, ["Alface", "Tomate", "Batata Palha", "Maionese", "Ketchup", "Mostarda"]);
+});
+
+test("tiraveis do X-Tudo Duplo: sem número e sem hambúrgueres", () => {
+  const ns = cat.itens[id("Hambúrguer", "X-Tudo Duplo")].tiraveis.map(t => t.nome);
+  assert.ok(!ns.some(n => /\d/.test(n)), ns.join());
+  assert.ok(!ns.includes("Hambúrgueres") && ns.includes("Ovos"), ns.join());
+  assert.equal(new Set(ns).size, ns.length, "sem repetido");
+});
+
+test("tiraveis de porção é vazio", () => {
+  assert.deepEqual(cat.itens[id("Porções", "Porção de Calabresa")].tiraveis, []);
+});
+
+test("validarSacola: sem de fora do lanche é ignorado e sem diferente não junta", () => {
+  const it = xs(), tom = tir(it, "Tomate");
+  assert.deepEqual(BP.validarSacola([{ id: it.id, qtd: 1, sem: ["bacon", "x/y", 3] }], cat)[0].sem, []);
+  const s = BP.validarSacola([{ id: it.id, qtd: 1, sem: [tom, tom] }, { id: it.id, qtd: 1 }], cat);
+  assert.equal(s.length, 2); assert.deepEqual(s[0].sem, [tom]);
+});
+
+test("mensagem: sem X e Recado, nunca Obs", () => {
+  const it = xs();
+  const s = BP.validarSacola([{ id: it.id, qtd: 1, sem: [tir(it, "Tomate"), tir(it, "Alface")], obs: "bem passado" }], cat);
+  const m = BP.mensagem(s, "Rita", cat);
+  assert.ok(m.includes("   sem alface, sem tomate"), m);
+  assert.ok(m.includes("   Recado: bem passado"), m);
+  assert.ok(!/Obs:/.test(m), m);
+  const m2 = BP.mensagem(BP.validarSacola([{ id: it.id, qtd: 1, obs: "tomate" }], cat), "Rita", cat);
+  assert.ok(m2.includes("   Recado: tomate") && !/Obs: tomate/.test(m2), m2);
+});
+
+test("frase cita o que foi tirado", () => {
+  const it = xs(), xt = cat.itens[id("Hambúrguer", "X-Tudo")];
+  assert.equal(BP.frase({ id: it.id, qtd: 1, adds: [], sem: [tir(it, "Tomate")], obs: "" }, cat), "1 X-Salada sem tomate");
+  assert.equal(BP.frase({ id: xt.id, qtd: 2, adds: [id("Complementos", "Ovo")], sem: [tir(xt, "Tomate")], obs: "" }, cat), "2 X-Tudo, cada um com ovo a mais e sem tomate");
+});
+
+test("conferir lê sem X e Recado do formato novo, e Obs do antigo", () => {
+  const it = xs();
+  const s = BP.validarSacola([{ id: it.id, qtd: 2, adds: [id("Complementos", "Bacon")], sem: [tir(it, "Tomate"), tir(it, "Alface")], obs: "bem passado" }], cat);
+  const r = BP.lerMensagem(BP.mensagem(s, "Rita", cat), cat);
+  assert.deepEqual(r.estranhas, []);
+  assert.equal(r.total, BP.totalSacola(s, cat));
+  assert.deepEqual(r.linhas[0].sem.map(t => t.nome).sort(), ["Alface", "Tomate"]);
+  assert.equal(r.linhas[0].obs, "bem passado");
+  const velho = BP.lerMensagem("*1x X-SALADA*\n   Obs: sem tomate", cat);
+  assert.equal(velho.linhas[0].obs, "sem tomate"); assert.deepEqual(velho.estranhas, []);
+  assert.equal(BP.lerMensagem("*1x X-SALADA*\n   sem abacaxi", cat).estranhas.length, 1);
+});
+
+test("recado só com o nome do ingrediente sugere o botão Sem X", () => {
+  const it = xs();
+  const d = BP.dicasObs(it, [], "tomate", 1, true, cat);
+  assert.ok(d.some(x => x.tipo === "sem" && x.sem === tir(it, "Tomate")), JSON.stringify(d));
+  assert.ok(!BP.dicasObs(it, [], "mais tomate", 1, true, cat).some(x => x.tipo === "sem"));
 });
