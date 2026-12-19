@@ -406,7 +406,11 @@
   sheetItem.addEventListener("click", e => {
     if (!F || historiaPendente) return;
     const t = e.target.closest("button"); if (!t || !sheetItem.contains(t)) return;
-    if (t.dataset.qd) { F.qtd = Math.min(Math.max(1, F.qtd + Number(t.dataset.qd)), maxQtd()); renderItem(); return; }
+    if (t.dataset.qd) {
+      const antes = F.qtd; F.qtd = Math.min(Math.max(1, F.qtd + Number(t.dataset.qd)), maxQtd()); renderItem();
+      if (F.qtd !== antes) { const o = sheetItem.querySelector(".stepper output"); if (o) o.classList.add("mudou"); }
+      return;
+    }
     if (t.hasAttribute("data-outros")) { F.outros = true; renderItem(); return; }
     if (t.dataset.sem && F.it.tiraveis.some(x => x.id === t.dataset.sem)) {
       F.sem.has(t.dataset.sem) ? F.sem.delete(t.dataset.sem) : F.sem.add(t.dataset.sem);
@@ -438,6 +442,7 @@
   function confirmarItem() {
     if (!F || F.adicionando) return; F.adicionando = true;           // evita pôr duas vezes no toque duplo
     const ls = linhasDoLanche(), pedido = BP.contar(ls), nome = F.it.nome, id = F.it.id;
+    const bt = $("itFoot").querySelector('[data-acao="confirmar"]'), de = bt ? bt.getBoundingClientRect() : null;
     const chaves = new Set(sacola.map(BP.chave));
     const juntou = ls.some(l => chaves.has(BP.chave(l)));
     const antes = BP.contar(sacola);
@@ -447,7 +452,31 @@
     if (entrou < pedido) avisar(`Só cabem ${LIMITES.itensSacola} itens por pedido. Entraram ${entrou}.`, 6000);
     else if (juntou) avisar(`✓ Agora são ${qtdNaSacola(id)} ${nome} no seu pedido`, 5000, "Quando terminar, toque em Ver pedido e enviar.");
     else avisar(`✓ ${entrou} ${nome} no seu pedido`, 5000, "Quando terminar, toque em Ver pedido e enviar.");
-    const bb = $("bagbtn"); bb.classList.remove("bump"); void bb.offsetWidth; bb.classList.add("bump");
+    const bb = $("bagbtn");
+    const bater = () => { bb.classList.remove("bump"); void bb.offsetWidth; bb.classList.add("bump"); };
+    if (entrou > 0 && de) voarComanda(de, `+${entrou} ${nome}`, bater); else bater();
+  }
+  // A "comanda" amarela voa do botão até a barra do pedido: a pessoa vê para onde o lanche foi.
+  // Só enfeite visual (aria-hidden): quem usa leitor de tela recebe o aviso escrito.
+  const semMovimento = () => !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  function voarComanda(de, texto, chegou) {
+    const bb = $("bagbtn");
+    if (semMovimento() || bb.hidden || !document.body.animate) { chegou(); return; }
+    const para = bb.getBoundingClientRect();
+    const c = document.createElement("div");
+    c.className = "comanda"; c.setAttribute("aria-hidden", "true"); c.textContent = texto;
+    document.body.appendChild(c);
+    const w = c.offsetWidth, h = c.offsetHeight;
+    const x0 = Math.max(8, Math.min(innerWidth - w - 8, de.left + de.width / 2 - w / 2)), y0 = de.top + de.height / 2 - h / 2;
+    const x1 = para.left + 18, y1 = para.top + para.height / 2 - h / 2;
+    let fim = false; const terminar = () => { if (fim) return; fim = true; c.remove(); chegou(); };
+    const a = c.animate([
+      { transform: `translate(${x0}px,${y0}px) scale(1)`, opacity: 1 },
+      { transform: `translate(${(x0 + x1) / 2}px,${Math.min(y0, y1) - 60}px) scale(1.08)`, opacity: 1, offset: 0.45 },
+      { transform: `translate(${x1}px,${y1}px) scale(.55)`, opacity: .2 }
+    ], { duration: 650, easing: "cubic-bezier(.5,0,.2,1)", fill: "forwards" });
+    a.onfinish = terminar; a.oncancel = terminar;
+    setTimeout(terminar, 1200);                                       // plano B: nunca fica uma comanda presa na tela
   }
 
   document.addEventListener("click", e => {
@@ -628,9 +657,20 @@
   salvar();
   // tela clara/escura: o tema.js já pintou a página; aqui só o botão do rodapé (sem tema.js, ele fica escondido)
   if (window.BP_TEMA) {
-    const rotuloTema = () => { $("temaTxt").textContent = BP_TEMA.atual() === "escuro" ? "Deixar a tela clara" : "Deixar a tela escura"; };
-    rotuloTema(); $("tema").hidden = false;
-    $("tema").addEventListener("click", () => BP_TEMA.escolher(BP_TEMA.atual() === "escuro" ? "claro" : "escuro"));
+    const rotuloTema = () => {
+      const r = BP_TEMA.atual() === "escuro" ? "Deixar a tela clara" : "Deixar a tela escura";
+      $("temaTxt").textContent = r; $("temaTopo").setAttribute("aria-label", r);
+    };
+    // "acender a luz": a cor nova se espalha em círculo a partir do botão tocado (onde o navegador sabe fazer)
+    const trocarTema = e => {
+      const novo = BP_TEMA.atual() === "escuro" ? "claro" : "escuro";
+      if (!document.startViewTransition || semMovimento()) { BP_TEMA.escolher(novo); return; }
+      const r = e.currentTarget.getBoundingClientRect(), raiz = document.documentElement.style;
+      raiz.setProperty("--luz-x", Math.round(r.left + r.width / 2) + "px"); raiz.setProperty("--luz-y", Math.round(r.top + r.height / 2) + "px");
+      try { document.startViewTransition(() => BP_TEMA.escolher(novo)); } catch (err) { BP_TEMA.escolher(novo); }
+    };
+    rotuloTema(); $("tema").hidden = false; $("temaTopo").hidden = false;
+    $("tema").addEventListener("click", trocarTema); $("temaTopo").addEventListener("click", trocarTema);
     document.addEventListener("bp-tema", rotuloTema);
   }
   atualizarTudo();

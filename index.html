@@ -81,7 +81,7 @@
 }
 *{box-sizing:border-box}
 html{background:var(--cor-fundo);scroll-behavior:smooth;scroll-padding-top:140px;scroll-padding-bottom:calc(var(--bag-h,0px) + 32px);-webkit-text-size-adjust:100%}
-@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition-property:color,background-color,border-color,opacity!important;transition-duration:.15s!important}}   /* sem deslizar nem voar; só a cor muda de leve */
 body{margin:0;font-family:var(--texto);font-size:1.125rem;line-height:1.45;color:var(--cor-texto);background:var(--cor-fundo);padding-bottom:calc(var(--bag-h,0px) + 24px)}
 body.lock{overflow:hidden}
 ::selection{background:var(--amarelo);color:var(--tinta)}
@@ -276,9 +276,31 @@ body.lock .toast{top:max(12px,env(safe-area-inset-top,0px));bottom:auto}
 .f-tema{background:transparent;color:#fff;border-color:#fff;box-shadow:0 3px 0 #000}
 .f-tema:active{box-shadow:0 1px 0 #000}
 .f-tema svg{width:22px;height:22px;flex:none}
-.f-tema .sol{display:none}
-[data-tema="escuro"] .f-tema .sol{display:block}
-[data-tema="escuro"] .f-tema .lua{display:none}
+.f-tema .sol,.tema-canto .sol{display:none}
+[data-tema="escuro"] .f-tema .sol,[data-tema="escuro"] .tema-canto .sol{display:block}
+[data-tema="escuro"] .f-tema .lua,[data-tema="escuro"] .tema-canto .lua{display:none}
+.placa{position:relative}
+.tema-canto{position:absolute;z-index:1;top:10px;right:var(--gr);display:grid;place-items:center;width:48px;height:48px;padding:0;border:2px solid var(--tinta);border-radius:50%;background:#fff;color:var(--tinta);box-shadow:var(--aperta);transition:transform .12s,box-shadow .12s}
+.tema-canto:active{transform:translateY(2px);box-shadow:0 1px 0 var(--tinta)}
+.tema-canto svg{width:24px;height:24px}
+@media (max-width:340px){.placa .wrap{padding-top:66px}}   /* tela estreita (ou zoom): o botão fica acima do "Lanchonete" */
+
+/* ---------- movimento (só onde explica ou confirma algo) ---------- */
+.comanda{position:fixed;z-index:70;left:0;top:0;padding:8px 14px;border:2px solid var(--tinta);border-radius:10px;background:var(--amarelo);color:var(--tinta);font-weight:700;font-size:1.05rem;white-space:nowrap;box-shadow:0 3px 0 var(--tinta);pointer-events:none;will-change:transform}
+@media (prefers-reduced-motion:no-preference){
+  .overlay:not([hidden]){animation:escurecer .22s ease-out}
+  .overlay:not([hidden]) .sheet{animation:subir .32s cubic-bezier(.16,1,.3,1)}
+  .sem .mk path,.opt .mk path{stroke-dasharray:22;stroke-dashoffset:22;transition:stroke-dashoffset .18s ease-out}
+  .sem[aria-pressed="true"] .mk path,.opt[aria-pressed="true"] .mk path{stroke-dashoffset:0}
+  .stepper output.mudou{animation:tique .2s cubic-bezier(.16,1,.3,1)}
+  /* acender a luz: a cor nova se espalha em círculo a partir do botão tocado */
+  ::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
+  ::view-transition-new(root){animation:acender .55s cubic-bezier(.16,1,.3,1)}
+}
+@keyframes escurecer{from{background-color:transparent}}
+@keyframes subir{from{transform:translateY(40px)}}
+@keyframes tique{from{transform:translateY(-8px);opacity:.3}}
+@keyframes acender{from{clip-path:circle(0 at var(--luz-x,50%) var(--luz-y,0))}to{clip-path:circle(150% at var(--luz-x,50%) var(--luz-y,0))}}
 
 /* ---------- tela escura (só na tela: impressão sai sempre clara) ---------- */
 @media screen{
@@ -297,6 +319,7 @@ body.lock .toast{top:max(12px,env(safe-area-inset-top,0px));bottom:auto}
 <body>
 
 <header class="placa">
+  <button class="tema-canto" id="temaTopo" type="button" hidden aria-label="Deixar a tela escura"><svg class="lua" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14.2A8.5 8.5 0 1 1 9.8 3.5a6.8 6.8 0 0 0 10.7 10.7z"/></svg><svg class="sol" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg></button>
   <div class="wrap">
     <p class="placa-de">Lanchonete</p>
     <h1>Bate Papo</h1>
