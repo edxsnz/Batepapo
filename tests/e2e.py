@@ -513,6 +513,20 @@ with sync_playwright() as p:
     grandes = pg.evaluate("""() => performance.getEntriesByType('resource').filter(e => /\\/(cardapio|core|app)\\.js/.test(e.name) && e.transferSize > 2000).map(e => e.name.split('/').pop())""")
     check(not grandes, f"segunda visita sem mudança: nenhum script baixa de novo (só a conferência leve) {grandes}")
     ctx.close()
+
+    print("\n[25] Fim da página: o rodapé vai até a borda de baixo, sem faixa branca")
+    for esquema in ("light", "dark"):
+        ctx = b.new_context(viewport={"width": 390, "height": 740}, color_scheme=esquema); pg = nova(ctx, 390, 740); pg.goto(URL)
+        pg.wait_for_selector("#carregando", state="detached")
+        for situacao in ("pedido vazio", "com lanche no pedido"):
+            if situacao == "com lanche no pedido": adicionar(pg, "X-Salada"); pg.wait_for_timeout(1500)
+            pg.evaluate("window.scrollTo(0, document.documentElement.scrollHeight)"); pg.wait_for_timeout(400)
+            r = pg.evaluate("""() => { const f = document.querySelector('footer').getBoundingClientRect(), bb = document.getElementById('bagbtn');
+                const ult = [...document.querySelectorAll('footer a, footer button')].filter(e => e.offsetParent).pop().getBoundingClientRect();
+                return { sobra: Math.round(innerHeight - f.bottom), ult: ult.bottom, bar: bb.hidden ? null : bb.getBoundingClientRect().top }; }""")
+            check(r["sobra"] <= 0, f"{esquema}, {situacao}: rodapé encosta na borda de baixo (sobra {r['sobra']}px)")
+            check(r["bar"] is None or r["ult"] <= r["bar"] - 8, f"{esquema}, {situacao}: barra do pedido não cobre os botões do rodapé")
+        ctx.close()
     b.close()
 
 print(f"\nRESULTADO: {ok} ok, {len(falhas)} falhas")

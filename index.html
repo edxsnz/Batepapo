@@ -82,7 +82,7 @@
 *{box-sizing:border-box}
 html{background:var(--cor-fundo);scroll-behavior:smooth;scroll-padding-top:140px;scroll-padding-bottom:calc(var(--bag-h,0px) + 32px);-webkit-text-size-adjust:100%}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition-property:color,background-color,border-color,opacity!important;transition-duration:.15s!important}}   /* sem deslizar nem voar; só a cor muda de leve */
-body{margin:0;font-family:var(--texto);font-size:1.125rem;line-height:1.45;color:var(--cor-texto);background:var(--cor-fundo);padding-bottom:calc(var(--bag-h,0px) + 24px)}
+body{margin:0;font-family:var(--texto);font-size:1.125rem;line-height:1.45;color:var(--cor-texto);background:var(--cor-fundo)}
 body.lock{overflow:hidden}
 ::selection{background:var(--amarelo);color:var(--tinta)}
 :focus-visible{outline:3px solid var(--cor-foco);outline-offset:3px}
@@ -191,7 +191,7 @@ section{padding-top:30px}
 
 /* ---------- rodapé ---------- */
 footer{margin-top:40px;background:var(--rodape);color:#fff;border-top:10px solid var(--amarelo)}
-footer .wrap{padding-top:28px;padding-bottom:32px;text-align:center}
+footer .wrap{padding-top:28px;padding-bottom:calc(var(--bag-h,0px) + 40px + env(safe-area-inset-bottom,0px));text-align:center}   /* o espaço da barra do pedido fica DENTRO do rodapé: nada de faixa branca no fim */
 .f-name{font-family:var(--letreiro);font-size:1.8rem;color:var(--amarelo);line-height:1.1}
 .f-contato{margin:8px 0 18px;font-size:1.1rem}
 .f-avaliar{display:inline-flex}
