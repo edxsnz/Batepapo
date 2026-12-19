@@ -102,6 +102,8 @@ O "Obs: tomate" de antes, que deixava a cozinha na dúvida, acabou. Se a pessoa 
 
 **Para pedir lanches diferentes** (um sem cebola e outro completo), a pessoa coloca um e depois pede o outro de novo. Cada um vira uma linha no pedido.
 
+**Tela clara ou escura:** o site segue o modo do celular sozinho. No rodapé tem o botão "Deixar a tela escura" (ou "clara"), e o celular guarda a escolha. Vale também para a página do atendente. Impressão sai sempre clara. As cores da tela escura ficam no fim do CSS do `index.html` (bloco `data-tema="escuro"`).
+
 **Rodapé:** mostra "Av. Campos Salles, esquina com a Rua Pedro Bigal", "Matão-SP" e o WhatsApp.
 
 **Ingredientes** aparecem como frase ("Pão, filé, queijo, alface, tomate e batata palha."). No `cardapio.js` eles continuam escritos do mesmo jeito. Quando todos os lanches de uma seção vêm com maionese, ketchup e mostarda, isso aparece uma vez embaixo do título.

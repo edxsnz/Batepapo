@@ -626,6 +626,13 @@
 
   if (!NUMERO_OK) console.warn("WHATSAPP inválido em cardapio.js: use 55 + DDD + número, só dígitos.");
   salvar();
+  // tela clara/escura: o tema.js já pintou a página; aqui só o botão do rodapé (sem tema.js, ele fica escondido)
+  if (window.BP_TEMA) {
+    const rotuloTema = () => { $("temaTxt").textContent = BP_TEMA.atual() === "escuro" ? "Deixar a tela clara" : "Deixar a tela escura"; };
+    rotuloTema(); $("tema").hidden = false;
+    $("tema").addEventListener("click", () => BP_TEMA.escolher(BP_TEMA.atual() === "escuro" ? "claro" : "escuro"));
+    document.addEventListener("bp-tema", rotuloTema);
+  }
   atualizarTudo();
   // cliente digitou (ou o navegador restaurou o campo) antes do cardápio terminar de carregar.
   // Fica aqui no fim de propósito: a busca usa partes da tela que só existem depois de tudo montado.

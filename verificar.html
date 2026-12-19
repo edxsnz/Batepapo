@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Verificar cardápio | Lanchonete Bate Papo</title>
 <meta name="robots" content="noindex, nofollow">
-<meta name="color-scheme" content="light">
+<meta name="color-scheme" content="light dark">
+<script src="tema.js"></script>
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <link rel="preload" href="fonts/alfa-slab-one-400-latin.woff2" as="font" type="font/woff2" crossorigin>
@@ -15,11 +16,11 @@
 @font-face{font-family:"Atkinson Hyperlegible";font-style:normal;font-weight:700;font-display:swap;src:url(fonts/atkinson-hyperlegible-700-latin.woff2) format("woff2")}
 /* mesmo visual do site (Versão 4, placa pintada): amarelo, vermelho e tinta preta */
 :root{--red:#c8102e;--mustard:#ffcc00;--mustard-d:#161616;--feltro:#161616;--letra:#161616;--paper:#ffffff;--card:#fff;--ink:#161616;--muted:#3d3a33;--line:#e6e0cf;--ok:#15803f;
-  --display:"Alfa Slab One",Georgia,serif;--cond:"Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--body:"Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  --display:"Alfa Slab One",Georgia,serif;--cond:"Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--body:"Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--alerta-fundo:#fff1ef;--red-txt:var(--red);--ok-txt:var(--ok);color-scheme:light}
 *{box-sizing:border-box}
 body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.45}
 .wrap{max-width:760px;margin:0 auto;padding:calc(24px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) calc(40px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:16px}
-h1{font-family:var(--display);font-weight:400;color:var(--ink);font-size:clamp(30px,7vw,44px);line-height:1.05;margin:0;padding:16px 18px;border-radius:0;border-bottom:8px solid var(--red);background:var(--mustard);box-shadow:0 3px 0 var(--ink)}
+h1{font-family:var(--display);font-weight:400;color:#161616;font-size:clamp(30px,7vw,44px);line-height:1.05;margin:0;padding:16px 18px;border-radius:0;border-bottom:8px solid var(--red);background:var(--mustard);box-shadow:0 3px 0 var(--ink)}
 p{margin:0;color:var(--muted)}
 .btns{display:flex;gap:10px;flex-wrap:wrap}
 .card{background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:18px}
@@ -27,12 +28,14 @@ p{margin:0;color:var(--muted)}
 table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
 td{padding:7px 0;border-bottom:1.5px solid var(--line);vertical-align:top}
 td.v{text-align:right;white-space:nowrap;font-weight:700;padding-left:12px}
-.alerta{background:#fff1ef;border:2px solid var(--red);border-radius:12px;padding:12px 14px;color:var(--ink);overflow-wrap:anywhere}
-.alerta b{color:var(--red)}
+.alerta{background:var(--alerta-fundo);border:2px solid var(--red);border-radius:12px;padding:12px 14px;color:var(--ink);overflow-wrap:anywhere}
+.alerta b{color:var(--red-txt)}
 .alerta ul{margin:6px 0 0;padding-left:20px}
-.okmsg{color:var(--ok);font-weight:700}
+.okmsg{color:var(--ok-txt);font-weight:700}
 .sub{color:var(--muted);font-size:14px}
-code{background:#fff;border:1px solid var(--line);border-radius:6px;padding:1px 5px;font-size:14px}
+code{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:1px 5px;font-size:14px}
+/* tela escura (mesma escolha do site, guardada em "bp-tema"); impressão sai sempre clara */
+@media screen{:root[data-tema="escuro"]{--paper:#1a1917;--card:#25231f;--ink:#f4f1e8;--muted:#cdc6b6;--line:#3a3730;--alerta-fundo:#45161c;--red-txt:#ff8a96;--ok-txt:#5ed08b;color-scheme:dark}}
 </style>
 </head>
 <body>
