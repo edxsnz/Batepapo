@@ -472,6 +472,47 @@ with sync_playwright() as p:
     pg.click("#temaTopo"); pg.wait_for_timeout(100)
     check(tema(pg) in ("escuro", "claro") and not pg._erros, "reduzir movimento: tema troca na hora, sem erro")
     ctx.close()
+
+    print("\n[24] Carregamento: esqueleto enquanto chega, scripts juntos, nada baixado duas vezes")
+    def internet_lenta(ctx, pg, atraso=500):
+        cdp = ctx.new_cdp_session(pg); cdp.send("Network.enable")
+        cdp.send("Network.emulateNetworkConditions", {"offline": False, "latency": atraso, "downloadThroughput": 200 * 1024, "uploadThroughput": 100 * 1024})
+    ctx = b.new_context(viewport={"width": 390, "height": 844}); pg = ctx.new_page(); pg._erros = []
+    pg.on("pageerror", lambda e: pg._erros.append(str(e))); internet_lenta(ctx, pg)
+    pg.goto(URL, wait_until="commit"); pg.wait_for_selector(".placa h1")
+    foto = pg.evaluate("""() => { const c = document.getElementById('carregando'), i = c && c.querySelector('.esq-item');   // tudo no mesmo instante
+        return c ? { n: c.querySelectorAll('.esq-item').length, alto: i ? i.getBoundingClientRect().height : 0, anim: getComputedStyle(c.querySelector('i')).animationName,
+                     txt: c.textContent, role: c.getAttribute('role') } : null; }""")
+    check(foto and foto["n"] >= 3 and foto["alto"] > 40, f"internet lenta: esqueleto com o formato do cardápio à vista ({foto and foto['n']} lanches)")
+    check(foto and foto["anim"] == "respirar", "esqueleto respira devagar (mostra que está vivo)")
+    check(foto and "Carregando o cardápio" in foto["txt"] and foto["role"] == "status", "esqueleto avisa por escrito (leitor de tela) que está carregando")
+    pg.wait_for_selector("#carregando", state="detached", timeout=20000)
+    check(pg.locator(".item").count() > 10 and pg.locator(".esq-item").count() == 0, "cardápio chega e o esqueleto some")
+    check(not pg._erros, f"sem erros de script {pg._erros[:2]}")
+    # os três scripts começam a baixar juntos (antes iam um depois do outro: cada um esperava o anterior)
+    def inicios(pg):
+        return pg.evaluate("""() => performance.getEntriesByType('resource').filter(e => e.initiatorType === 'script' && /\\/(cardapio|core|app)\\.js/.test(e.name)).map(e => e.startTime)""")
+    t = inicios(pg)
+    check(len(t) == 3 and max(t) - min(t) < 250, f"primeira visita: os três scripts começam juntos (diferença {round(max(t) - min(t)) if t else None} ms, {len(t)} scripts)")
+    pg.reload(wait_until="commit"); pg.wait_for_selector("#carregando", state="detached", timeout=20000); pg.wait_for_timeout(300)
+    t = inicios(pg)
+    check(len(t) == 3 and max(t) - min(t) < 250, f"segunda visita: os três scripts começam juntos (diferença {round(max(t) - min(t)) if t else None} ms, {len(t)} scripts)")
+    ctx.close()
+    ctx = b.new_context(reduced_motion="reduce"); pg = ctx.new_page(); internet_lenta(ctx, pg)
+    pg.goto(URL, wait_until="commit"); pg.wait_for_selector(".placa h1")
+    anim = pg.evaluate("(() => { const e = document.querySelector('#carregando .esq-item'); return e ? [...e.querySelectorAll('i')].map(i => getComputedStyle(i).animationName).join('|') : 'sem esqueleto'; })()")
+    check(anim != "sem esqueleto" and "respirar" not in anim, f"reduzir movimento: esqueleto parado ({anim})")
+    ctx.close()
+    # primeira visita (sem rota: com interceptação o Playwright desliga o cache): cada script baixa uma vez só
+    ctx = b.new_context(); pg = ctx.new_page(); pg.goto(URL); pg.wait_for_selector("#carregando", state="detached"); pg.wait_for_timeout(1500)
+    baixados = pg.evaluate("""() => { const c = {}; performance.getEntriesByType('resource').forEach(e => { const n = e.name.split('/').pop().split('?')[0];
+        if (['cardapio.js','core.js','app.js'].includes(n) && e.transferSize > 0) c[n] = (c[n] || 0) + 1; }); return c; }""")
+    check(all(baixados.get(n) == 1 for n in ("cardapio.js", "core.js", "app.js")), f"primeira visita: cada script baixa uma vez só {baixados}")
+    check(bool(pg.evaluate("localStorage.getItem('bp-versao:' + location.pathname)")), "primeira visita: a versão fica anotada para a próxima conferência")
+    pg.reload(); pg.wait_for_selector("#carregando", state="detached"); pg.wait_for_timeout(1000)
+    grandes = pg.evaluate("""() => performance.getEntriesByType('resource').filter(e => /\\/(cardapio|core|app)\\.js/.test(e.name) && e.transferSize > 2000).map(e => e.name.split('/').pop())""")
+    check(not grandes, f"segunda visita sem mudança: nenhum script baixa de novo (só a conferência leve) {grandes}")
+    ctx.close()
     b.close()
 
 print(f"\nRESULTADO: {ok} ok, {len(falhas)} falhas")

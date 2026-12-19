@@ -75,7 +75,7 @@
   /* cores por papel: só estas mudam na tela escura (a placa, o amarelo, o vermelho e o verde ficam iguais) */
   --cor-fundo:#ffffff; --cor-sup:#ffffff; --cor-texto:#161616; --cor-texto-2:#3d3a33; --cor-borda:#161616; --cor-linha:#e6e0cf;
   --cor-placeholder:#5f5a4d; --cor-desligado:#b3ad9d; --cor-alerta:#9e0c24; --cor-vermelho-txt:#c8102e; --cor-foco:var(--vermelho);
-  --inv-fundo:#161616; --inv-texto:#ffcc00; --rodape:#161616;
+  --esq-cor:#efebe0; --inv-fundo:#161616; --inv-texto:#ffcc00; --rodape:#161616;
   --off-fundo:#ece8dc; --off-texto:#6b665a; --off-borda:#a8a293;
   color-scheme:light;
 }
@@ -170,6 +170,21 @@ section{padding-top:30px}
 .chip{display:flex;flex-wrap:wrap;max-width:100%;gap:0 10px;align-items:baseline;padding:8px 14px;border:2px solid var(--cor-linha);border-radius:var(--r-pill);background:var(--cor-sup)}
 .chip .name{font-size:1.1rem}
 .chip .price{font-size:1.1rem}
+/* esqueleto: o formato do cardápio aparece enquanto os lanches chegam (internet lenta) */
+.esq{padding-top:22px}
+.esq i{display:block;border-radius:8px;background:var(--esq-cor)}
+.esq-titulo{width:190px;height:44px;margin-bottom:8px}
+.esq-item{display:flex;flex-wrap:wrap;gap:10px 16px;padding:16px 0;border-bottom:1px solid var(--cor-linha)}
+.esq-top{flex:1 1 100%;display:flex;justify-content:space-between;gap:16px}
+.esq-nome{width:52%;height:24px}.esq-preco{width:84px;height:24px}
+.esq-linha{flex:1 1 100%;height:16px}.esq-linha.curta{flex-basis:62%;flex-grow:0}
+.esq-btn{width:110px;height:48px;margin-left:auto;border-radius:var(--r-btn)!important}
+.esq-demora{margin:22px 0 0;text-align:center;font-weight:700;color:var(--cor-texto-2);animation:depois 6s step-end}
+@keyframes depois{from,to{visibility:hidden}}
+@media (prefers-reduced-motion:no-preference){
+  .esq i{animation:respirar 1.4s ease-in-out infinite alternate}
+}
+@keyframes respirar{to{opacity:.45}}
 .nores{margin-top:24px;padding:20px;border:2px dashed var(--borda-campo);border-radius:var(--r-btn);text-align:center}
 .nores strong{display:block;font-size:1.2rem;margin-bottom:4px}
 .results-head{margin-top:18px;font-size:1.05rem;overflow-wrap:anywhere}
@@ -307,7 +322,7 @@ body.lock .toast{top:max(12px,env(safe-area-inset-top,0px));bottom:auto}
   :root[data-tema="escuro"]{
     --cor-fundo:#1a1917; --cor-sup:#25231f; --cor-texto:#f4f1e8; --cor-texto-2:#cdc6b6; --cor-borda:#d9d3c4; --cor-linha:#3a3730;
     --borda-campo:#9c9585; --cor-placeholder:#a8a191; --cor-desligado:#6c675b; --cor-alerta:#ff8a96; --cor-vermelho-txt:#ff8a96; --cor-foco:var(--amarelo);
-    --inv-fundo:#ffcc00; --inv-texto:#161616; --rodape:#0f0e0d;
+    --esq-cor:#2e2c27; --inv-fundo:#ffcc00; --inv-texto:#161616; --rodape:#0f0e0d;
     --amarelo-claro:#3a3115; --vermelho-claro:#45161c;
     --off-fundo:#2e2c27; --off-texto:#a29c8d; --off-borda:#5a5649;
     color-scheme:dark;
@@ -346,7 +361,7 @@ body.lock .toast{top:max(12px,env(safe-area-inset-top,0px));bottom:auto}
     <p>Seu último pedido: <span id="repetirTxt"></span></p>
     <button class="btn" type="button" id="repetirBtn">Pedir de novo</button>
   </section>
-  <div id="menu"><div class="nores" id="carregando"><strong>Carregando o cardápio…</strong>Se demorar, atualize a página.</div></div>
+  <div id="menu"><div class="esq" id="carregando" role="status"><span class="sr-only">Carregando o cardápio…</span><div aria-hidden="true"><i class="esq-titulo"></i><div class="esq-item"><div class="esq-top"><i class="esq-nome"></i><i class="esq-preco"></i></div><i class="esq-linha"></i><i class="esq-linha curta"></i><i class="esq-btn"></i></div><div class="esq-item"><div class="esq-top"><i class="esq-nome"></i><i class="esq-preco"></i></div><i class="esq-linha"></i><i class="esq-linha curta"></i><i class="esq-btn"></i></div><div class="esq-item"><div class="esq-top"><i class="esq-nome"></i><i class="esq-preco"></i></div><i class="esq-linha"></i><i class="esq-linha curta"></i><i class="esq-btn"></i></div><div class="esq-item"><div class="esq-top"><i class="esq-nome"></i><i class="esq-preco"></i></div><i class="esq-linha"></i><i class="esq-linha curta"></i><i class="esq-btn"></i></div></div><p class="esq-demora">Está demorando? Confira a internet e atualize a página.</p></div></div>
   <div id="resultados" hidden></div>
 </main>
 

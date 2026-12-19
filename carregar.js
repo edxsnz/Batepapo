@@ -26,16 +26,17 @@
   function gravar(k, v, sess) { try { (sess ? sessionStorage : localStorage).setItem(k, v); } catch (e) {} }
 
   var comecou = false;
-  function iniciar(versoes) {                           // carrega os scripts em ordem, um depois do outro
+  function iniciar(versoes, depois) {                   // baixa todos os scripts JUNTOS; async=false faz eles rodarem na ordem da lista
     if (comecou) return; comecou = true;
-    (function proximo(i) {
-      if (i >= lista.length) return;
+    var faltam = lista.length;
+    lista.forEach(function (nome, i) {
       var s = document.createElement("script");
+      s.async = false;
       // com a impressão digital no endereço, o navegador nunca usa um script velho guardado
-      s.src = lista[i] + (versoes && versoes[i] ? "?v=" + versoes[i] : "");
-      s.onload = s.onerror = function () { proximo(i + 1); };
+      s.src = nome + (versoes && versoes[i] ? "?v=" + versoes[i] : "");
+      s.onload = s.onerror = function () { if (--faltam === 0 && depois) depois(); };
       document.body.appendChild(s);
-    })(0);
+    });
   }
   function buscar(url) {
     return fetch(url, { cache: "no-cache", credentials: "same-origin" }).then(function (r) { return r.ok ? r.text() : ""; }, function () { return ""; });
@@ -53,8 +54,24 @@
     var t = setInterval(function () { if (!ocupado()) { clearInterval(t); location.reload(); } }, 1000);
   }
 
+  if (!window.fetch || !window.Promise) { iniciar(); return; }
+
+  // Primeira visita: não há versão anterior para comparar, então não espera a conferência.
+  // O cardápio abre direto, e a versão é anotada depois lendo o que o navegador acabou de guardar
+  // (cache "force-cache": não baixa de novo; antes cada script vinha duas vezes no celular).
+  if (!ler(chave)) {
+    iniciar(null, function () {
+      var guardado = function (u) {
+        return fetch(u, { cache: "force-cache", credentials: "same-origin" }).then(function (r) { return r.ok ? r.text() : ""; }, function () { return ""; });
+      };
+      Promise.all([guardado(pagina)].concat(lista.map(guardado))).then(function (r) {
+        if (r.every(Boolean) && !ler(chave)) gravar(chave, hash(r[0]) + "|" + hash(r.slice(1).join("#separador#")));
+      });
+    });
+    return;
+  }
+
   var espera = setTimeout(function () { iniciar(); }, 2500);               // servidor lento: não deixa o cardápio esperando
-  if (!window.fetch || !window.Promise) { clearTimeout(espera); iniciar(); return; }
   var versoes = null;
 
   Promise.all([buscar(pagina)].concat(lista.map(buscar))).then(function (r) {
@@ -76,6 +93,9 @@
       }
       // no limite de recargas a versão nova NÃO é marcada como vista: a próxima visita tenta atualizar de novo
       if (!(mudouPagina || (jaRodou && mudouScripts))) gravar(chave, nova);
+      // scripts iguais aos da última conferência: a conferência acabou de revalidar o que está guardado,
+      // então o endereço simples sai do próprio celular. O "?v=" fica só para quando algo mudou.
+      if (!mudouScripts) versoes = null;
     }
     iniciar(versoes);
   });
