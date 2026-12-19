@@ -158,7 +158,10 @@ with sync_playwright() as p:
     popups = []; ctx.on("page", lambda pp: popups.append(pp.url))
     # toque triplo de verdade (cliques via script não contam como toque e o Chromium pode bloquear a janela como pop-up)
     pg2.bring_to_front(); pg2.click("#enviar", click_count=3)
-    pg2.wait_for_timeout(1500)
+    for _ in range(60):          # a janela do WhatsApp pode demorar com o computador ocupado: espera ela aparecer...
+        if popups: break
+        pg2.wait_for_timeout(100)
+    pg2.wait_for_timeout(1500)   # ...e mais um pouco, para pegar uma segunda janela se ela abrir
     check(len(popups) == 1, f"toque triplo em enviar abre o WhatsApp uma vez só ({len(popups)})")
     check(pg2.is_visible("#stepOk"), "mostra tela de pedido pronto")
     ctx.close()
@@ -399,6 +402,11 @@ with sync_playwright() as p:
     rod = " ".join(pg.locator("footer").all_text_contents()).replace("\xa0", " ")
     check("Matão" in rod and "3382-3518" in rod, "rodapé mostra cidade e WhatsApp da lanchonete")
     check("Av. Campos Salles" in rod and "Rua Pedro Bigal" in rod, "rodapé mostra onde fica a lanchonete (esquina)")
+    fichas = [json.loads(t) for t in pg.locator('script[type="application/ld+json"]').all_text_contents()]
+    ficha = fichas[0] if fichas else {}
+    check(ficha.get("@type") == "Restaurant" and ficha.get("telephone") == "+55-16-3382-3518" and "Campos Salles" in ficha.get("address", {}).get("streetAddress", "") and ficha.get("address", {}).get("addressLocality") == "Matão", f"ficha da lanchonete para o Google (nome, endereço, telefone): {ficha}")
+    sm = pg.request.get(URL + "sitemap.xml")
+    check(sm.ok and "<loc>https://edxsnz.github.io/Batepapo/</loc>" in sm.text() and "conferir" not in sm.text(), "sitemap.xml lista só a página do cardápio")
     ctx.close()
     b.close()
 
