@@ -218,7 +218,7 @@
       links.forEach(a => {
         const on = a.getAttribute("href") === "#" + e.target.id;
         a.classList.toggle("on", on);
-        if (on) { const bar = a.parentElement; bar.scrollTo({ left: a.offsetLeft - bar.clientWidth / 2 + a.clientWidth / 2, behavior: "smooth" }); }
+        if (on) { const bar = a.parentElement; bar.scrollTo({ left: a.offsetLeft - bar.offsetLeft - bar.clientWidth / 2 + a.offsetWidth / 2, behavior: "smooth" }); }
       });
     }), { rootMargin: "-160px 0px -60% 0px" });
     document.querySelectorAll("#menu section").forEach(s => io.observe(s));

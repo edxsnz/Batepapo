@@ -12,7 +12,9 @@ cliques reais. Em cada estado mede, no próprio navegador:
      janela nenhuma e não mexe na sacola). Antes era pointer-events:none, mas aí o toque vazava
      para o lanche de baixo (defeito achado pelos clientes) — o diretor trocou o critério.;
   5. nenhuma palavra de título partida no meio;
-  6. sem rolagem horizontal.
+  6. sem rolagem horizontal;
+  7. alinhamento: botões do mesmo grupo com a mesma largura e a mesma borda (tolerância 0,5px).
+Para ir mais rápido, dá para dividir os aparelhos entre processos: --parte=1/4 ... --parte=4/4.
 Cada checagem é agrupada por (aparelho, estado, tipo); a mensagem de falha diz o elemento e a medida.
 """
 import json, re, sys, time
@@ -21,6 +23,7 @@ from playwright.sync_api import sync_playwright
 ARGS = [a for a in sys.argv[1:] if not a.startswith("-")]
 VERBOSO = "-v" in sys.argv
 PORTA = ARGS[0] if ARGS else "8765"
+PARTE = next((a.split("=")[1] for a in sys.argv[1:] if a.startswith("--parte=")), "1/1")
 URL = f"http://127.0.0.1:{PORTA}/"
 
 # nome, largura, altura, toque (is_mobile/has_touch), escala, zoom
@@ -33,6 +36,9 @@ APARELHOS = [
     ("320x568 zoom1.3", 320, 568, True, 2, "1.3"), ("360x640 zoom1.3", 360, 640, True, 3, "1.3"),
     ("390x844 zoom1.3", 390, 844, True, 3, "1.3"),
 ]
+
+_i, _n = map(int, PARTE.split("/"))
+APARELHOS = APARELHOS[_i - 1::_n]
 
 # Exceções à regra dos 44x44 (seletor CSS -> motivo). O padrão só libera "links dentro de texto
 # corrido"; esses já são reconhecidos automaticamente (um <a> cujo pai tem outro texto além dele).
@@ -205,7 +211,42 @@ window.__L = (() => {
         if (visivel(c) && c.scrollWidth > c.clientWidth + 1) out.push(`${nome(c)}: scrollWidth ${c.scrollWidth} > clientWidth ${c.clientWidth}`);
     return out;
   }
-  return {botoes, palavras, bag, toast, horizontal};
+  /* Checagem 7: alinhamento. Dentro do grupo, mesma largura; na coluna, mesma borda direita. */
+  function alinhamento() {
+    const R = raiz(), out = [], TOL = 0.5, vis = s => [...R.querySelectorAll(s)].filter(visivel);
+    const cx = e => e.getBoundingClientRect(), dif = v => Math.max(...v) - Math.min(...v);
+    const larguras = s => { const v = vis(s).map(e => cx(e).width); if (v.length > 1 && dif(v) > TOL) out.push(`${s}: larguras de ${f(Math.min(...v))} a ${f(Math.max(...v))}`); };
+    const direitas = s => { const v = vis(s).map(e => cx(e).right); if (v.length > 1 && dif(v) > TOL) out.push(`${s}: borda direita de ${f(Math.min(...v))} a ${f(Math.max(...v))}`); };
+    const par = (a, b, x, y) => { if (Math.abs(x - y) > TOL) out.push(`${a} termina em ${f(x)} e ${b} em ${f(y)}`); };
+    ['.cats a', '.sem', '.opt', '.chip', '.f-acoes .btn', '.item .add', '.pcard .add'].forEach(larguras);
+    ['.item .add', '.pcard .add'].forEach(direitas);
+    // colunas: cada botão da grade começa numa das colunas da primeira fileira
+    for (const s of ['.sem', '.opt', '.chip']) {
+      const v = vis(s).map(cx); if (!v.length) continue;
+      const cols = v.filter(q => Math.abs(q.top - v[0].top) < 1).map(q => q.left);
+      const solto = v.find(q => !cols.some(c => Math.abs(c - q.left) <= TOL)); if (solto) out.push(`${s}: botão fora da coluna em x ${f(solto.left)}`);
+    }
+    const casa = vis('.casa')[0], pedir = vis('.casa .add')[0];
+    if (casa && pedir) { const c = getComputedStyle(casa), z = cx(casa).width / casa.offsetWidth;   // z: zoom da página
+      par('.casa .add', 'o cartão', cx(pedir).right, cx(casa).right - z * (parseFloat(c.paddingRight) + parseFloat(c.borderRightWidth))); }
+    // × e o último botão de baixo na mesma borda (na tela deitada os botões de baixo ficam lado a lado)
+    const x = vis('.x')[0], baixo = vis('.sh-foot .btn').map(e => cx(e).right);
+    if (x && baixo.length) par('×', 'o botão de baixo', cx(x).right, Math.max(...baixo));
+    // links sublinhados: o TEXTO começa (ou termina) na mesma borda do resto da janela
+    const txt = e => { const g = document.createRange(); g.selectNodeContents(e); return g.getBoundingClientRect(); };
+    const titulo = vis('.grupo h3, .label')[0];
+    for (const l of vis('.tirar-outro, #esvaziar')) if (titulo && Math.abs(txt(l).left - cx(titulo).left) > TOL) out.push(`"${l.textContent}" começa em ${f(txt(l).left)} e o resto em ${f(cx(titulo).left)}`);
+    for (const l of vis('.ctl .link')) { const p = cx(l.closest('.line').querySelector('.lp')).right; if (Math.abs(txt(l).right - p) > TOL) out.push(`"${l.textContent}" termina em ${f(txt(l).right)} e o preço em ${f(p)}`); }
+    // a linha das partes desliza: o segundo botão aparece e, no celular em pé, aparece cortado
+    const partes = vis('.cats a').map(cx), vw = document.documentElement.clientWidth;
+    if (partes.length > 1 && document.querySelector('.cats').scrollLeft < 1) {
+      const seg = partes[1];
+      if (vw - seg.left < 24) out.push(`.cats: só ${f(vw - seg.left)}px do segundo botão à vista`);
+      if (vw < 500 && seg.right - vw < 16) out.push(`.cats: segundo botão cortado só ${f(seg.right - vw)}px, parece defeito`);
+    }
+    return out;
+  }
+  return {botoes, palavras, bag, toast, horizontal, alinhamento};
 })();
 """
 
@@ -268,6 +309,8 @@ def rodar(browser, ap):
         if titulos:
             p = pg.evaluate("s => window.__L.palavras(s)", titulos)
             check(not p, f"{rot} · palavras de título inteiras {lista(p)}", "5. palavra de título partida")
+        al = pg.evaluate("window.__L.alinhamento()")
+        check(not al, f"{rot} · alinhamento {lista(al, 9)}", "7. desalinhado")
         hz = pg.evaluate("window.__L.horizontal()")
         check(not hz, f"{rot} · sem rolagem horizontal {lista(hz)}", "6. rolagem horizontal")
         if toast and t:

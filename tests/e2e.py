@@ -121,7 +121,7 @@ with sync_playwright() as p:
       {id:'hamburguer/x-salada', qtd: -3}, {id:'nada/nada', qtd: 2}, {id:'complementos/bacon', qtd: 5},
       {id:'hamburguer/x-egg', qtd: '2'}, 'lixo', null]));
       localStorage.setItem('bp-nome', JSON.stringify('<script>alert(1)</script>'))""")
-    pg.reload(); pg.wait_for_timeout(300)
+    pg.reload(); pg.wait_for_selector("#carregando", state="detached"); pg.wait_for_timeout(300)
     check(pg.text_content("#bagN") == "32", f"quantidade limitada a 30 + 2 válidos ({pg.text_content('#bagN')})")
     check(pg.text_content("#bagV") == "R$ 934,00", f"preço vem do cardápio, não do navegador ({pg.text_content('#bagV')})")
     check(pg.evaluate("localStorage.getItem('bp-sacola-v2')") is None and pg.evaluate("JSON.parse(localStorage.getItem('bp-sacola-v3')).length") == 2, "pedido da versão anterior passa para a nova (e a antiga é apagada)")
@@ -526,6 +526,16 @@ with sync_playwright() as p:
                 return { sobra: Math.round(innerHeight - f.bottom), ult: ult.bottom, bar: bb.hidden ? null : bb.getBoundingClientRect().top }; }""")
             check(r["sobra"] <= 0, f"{esquema}, {situacao}: rodapé encosta na borda de baixo (sobra {r['sobra']}px)")
             check(r["bar"] is None or r["ult"] <= r["bar"] - 8, f"{esquema}, {situacao}: barra do pedido não cobre os botões do rodapé")
+        ctx.close()
+
+    print("\n[26] Linha das partes: a parte ativa fica no meio da barra")
+    for vw in (390, 1280):
+        ctx = b.new_context(viewport={"width": vw, "height": 800}, reduced_motion="reduce"); pg = nova(ctx, vw, 800); pg.goto(URL)
+        pg.evaluate("document.querySelectorAll('#menu section')[3].scrollIntoView()")
+        pg.wait_for_selector(".cats a:nth-child(4).on"); pg.wait_for_timeout(900)
+        d = pg.evaluate("""() => { const a = document.querySelector('.cats a.on').getBoundingClientRect(), c = document.querySelector('.cats').getBoundingClientRect();
+            return (a.left + a.right) / 2 - (c.left + c.right) / 2; }""")
+        check(abs(d) <= 2, f"{vw}px: parte ativa centralizada (desvio {d:.1f}px)")
         ctx.close()
     b.close()
 

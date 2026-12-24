@@ -58,7 +58,7 @@ node --test unit.test.js                 # regras de preço, validação e mensa
 node --test saboteur.test.js             # SABOTADOR das regras: 20 mil sacolas lixo, textos venenosos, cardápio quebrado...
 python3 -m http.server 8765 -d ..        # serve o site (deixe rodando em outro terminal)
 python3 e2e.py                           # bateria no navegador
-python3 layout.py                        # botões: nada fora da tela, cortado ou pequeno (16 telas, ~100 s)
+python3 layout.py                        # botões: nada fora da tela, cortado, pequeno ou torto (16 telas, ~100 s)
 python3 corridas.py                      # corridas: internet lenta, toques em rajada, duas abas
 python3 saboteur.py                      # SABOTADOR no navegador: macaco, armazenamento cheio, HTML adulterado, 2 abas, telas extremas...
 python3 saboteur.py macaco               # roda só um cenário (macaco, storage, dom, abas, historico, busca, texto, cliques, ambiente, conferir, teclado, desempenho, privacidade, verificar, atualizacao)
@@ -113,6 +113,18 @@ O "Obs: tomate" de antes, que deixava a cozinha na dúvida, acabou. Se a pessoa 
 - A imagem é o arquivo `compartilhar.jpg` (1200 × 630). Ela precisa estar na mesma pasta do `index.html` no GitHub.
 - As tags ficam no começo do `index.html` e usam o endereço completo `https://edxsnz.github.io/Batepapo/`. Se o endereço do site mudar (outro nome de repositório ou domínio próprio), troque esse endereço nas linhas indicadas.
 - O WhatsApp guarda a prévia de um link por um tempo. Se você já tinha mandado o link antes, a prévia nova pode demorar a aparecer nessa conversa; em conversas novas ela já vem certa. Para testar na hora, mande o link com algo no final, por exemplo `https://edxsnz.github.io/Batepapo/?v=2`.
+
+## Gerar as imagens de novo (ícones e prévia)
+
+O programa `ferramentas/imagens/gerar.mjs` desenha os 4 ícones e o `compartilhar.jpg`. Só precisa dele se mudar o nome, o telefone ou as cores:
+
+```bash
+cd ferramentas/imagens
+npm install          # só na primeira vez
+node gerar.mjs
+```
+
+Ele mede cada imagem ponto a ponto e não grava nada se algo sair do centro. Os textos e as cores ficam no próprio arquivo.
 
 ## Revisão de qualidade, segurança e corridas (novembro de 2026)
 

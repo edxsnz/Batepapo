@@ -1,0 +1,8 @@
+{
+  "name": "imagens-bate-papo",
+  "private": true,
+  "type": "module",
+  "description": "Gera os ícones e a imagem de prévia do link. O site não carrega nada daqui.",
+  "scripts": { "gerar": "node gerar.mjs" },
+  "dependencies": { "@napi-rs/canvas": "1.2.1" }
+}
